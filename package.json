@@ -1,0 +1,17 @@
+{
+    "name": "passline",
+    "version": "1.0.0",
+    "description": "",
+    "homepage": "https://github.com/ali-elrogbany/passline#readme",
+    "bugs": {
+        "url": "https://github.com/ali-elrogbany/passline/issues"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/ali-elrogbany/passline.git"
+    },
+    "workspaces": [
+        "backend"
+    ],
+    "scripts": {}
+}
