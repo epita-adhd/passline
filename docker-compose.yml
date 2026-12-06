@@ -1,14 +1,31 @@
 services:
-    gateway:
+    nginx:
+        image: nginx:1.30.8
+        ports:
+            - 80:80
+        volumes:
+            - ./infra/nginx/default.conf:/etc/nginx/conf.d/default.conf
+        depends_on:
+            - gateway-1
+            - gateway-2
+
+    gateway-1:
         build:
             context: .
             dockerfile: ./backend/Dockerfile
             args:
                 APP_NAME: gateway
         environment:
-            GATEWAY_PORT: ${GATEWAY_PORT}
-        ports:
-            - 3000:${GATEWAY_PORT}
+            INSTANCE_ID: 1
+
+    gateway-2:
+        build:
+            context: .
+            dockerfile: ./backend/Dockerfile
+            args:
+                APP_NAME: gateway
+        environment:
+            INSTANCE_ID: 2
 
     identity:
         build:
@@ -17,7 +34,6 @@ services:
             args:
                 APP_NAME: identity
         environment:
-            IDENTITY_PORT: ${IDENTITY_PORT}
             POSTGRES_HOST: identity-db
             POSTGRES_PORT: 5432
             POSTGRES_USER: postgres
