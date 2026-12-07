@@ -11,7 +11,8 @@
         "url": "git+https://github.com/ali-elrogbany/passline.git"
     },
     "workspaces": [
-        "backend"
+        "backend",
+        "packages/*"
     ],
     "scripts": {}
 }
