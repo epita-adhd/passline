@@ -1,19 +1,22 @@
 {
-    "name": "@passline/contracts",
-    "version": "1.0.0",
-    "description": "",
-    "private": "true",
-    "main": "dist/index.js",
-    "types": "dist/index.d.ts",
-    "sideEffects": false,
-    "files": [
-        "dist"
-    ],
-    "scripts": {
-        "build": "tsc",
-        "dev": "tsc --watch"
-    },
-    "dependencies": {
-        "zod": "^4.6.7"
-    }
+  "name": "@passline/contracts",
+  "version": "1.0.0",
+  "private": "true",
+  "description": "",
+  "sideEffects": false,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.2"
+  }
 }
