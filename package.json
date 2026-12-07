@@ -24,6 +24,7 @@
     "lint:backend": "npx --workspace=backend oxlint --type-aware -c .oxlintrc.json",
     "lint:frontend": "eslint --config frontend/eslint.config.js --quiet frontend/",
     "prepare": "husky",
+    "release": "npm run build:packages && changeset publish",
     "secretlint": "secretlint \"**/*\"",
     "test:packages": "npm run test -w packages --if-present",
     "typecheck:packages": "npm run typecheck -w packages --if-present"
@@ -52,6 +53,7 @@
     ]
   },
   "devDependencies": {
+    "@changesets/cli": "^2.31.1",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@secretlint/node": "^14.1.0",
