@@ -1,0 +1,15 @@
+#!/usr/bin/env sh
+
+printf "\n🔍 \033[1;36m[Pre-Commit]\033[0m Looking into your life choices \n"
+
+if git diff --cached --name-only | grep -E '(^|/)\.env(\.[^/]+)?$' | grep -vqE '\.env\.(example|template)$'; then
+  printf "❌ You almost pushed a .env file OMGGGGG.\n"
+  exit 1
+fi
+
+if ! npx lint-staged; then
+  printf "\n💥 \033[1;31mCommit rejected!\033[0m Bro at this point just quit CS.\n"
+  exit 1
+fi
+
+printf "\033[1;32m🚀🚀🚀🚀🚀🚀LGTM🚀🚀🚀🚀🚀🚀\033[0m"

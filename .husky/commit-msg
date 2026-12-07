@@ -1,0 +1,11 @@
+#!/usr/bin/env sh
+
+printf "📝 \033[1;36m[Commit-Msg]\033[0m Judging your commit message...\n"
+
+if ! npx --no -- commitlint --edit "$1" --quiet; then
+  printf "\n🚫 \033[1;31mHey Ali / Atef, just Google for Conventional Commit. Tran is judging you.\033[0m\n"
+  printf "   Allowed types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert\n\n"
+  exit 1
+fi
+
+printf "🚀 \033[1;32mShip it!\033[0m Commit approved.\n\n"
