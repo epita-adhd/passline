@@ -10,6 +10,24 @@
   "monorepo": true,
   "root": "apps/gateway",
   "projects": {
+    "booking": {
+      "type": "application",
+      "root": "apps/booking",
+      "entryFile": "main",
+      "sourceRoot": "apps/booking/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/booking/tsconfig.app.json"
+      }
+    },
+    "catalog": {
+      "type": "application",
+      "root": "apps/catalog",
+      "entryFile": "main",
+      "sourceRoot": "apps/catalog/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/catalog/tsconfig.app.json"
+      }
+    },
     "gateway": {
       "type": "application",
       "root": "apps/gateway",
@@ -26,6 +44,33 @@
       "sourceRoot": "apps/identity/src",
       "compilerOptions": {
         "tsConfigPath": "apps/identity/tsconfig.app.json"
+      }
+    },
+    "notifications": {
+      "type": "application",
+      "root": "apps/notifications",
+      "entryFile": "main",
+      "sourceRoot": "apps/notifications/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/notifications/tsconfig.app.json"
+      }
+    },
+    "payments": {
+      "type": "application",
+      "root": "apps/payments",
+      "entryFile": "main",
+      "sourceRoot": "apps/payments/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/payments/tsconfig.app.json"
+      }
+    },
+    "ticketing": {
+      "type": "application",
+      "root": "apps/ticketing",
+      "entryFile": "main",
+      "sourceRoot": "apps/ticketing/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/ticketing/tsconfig.app.json"
       }
     }
   }

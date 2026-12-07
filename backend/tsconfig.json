@@ -11,10 +11,7 @@
     "experimentalDecorators": true,
     "allowSyntheticDefaultImports": true,
     "target": "ES2023",
-    "types": [
-      "node",
-      "jest"
-    ],
+    "types": ["node", "jest"],
     "sourceMap": true,
     "outDir": "./dist",
     "rootDir": ".",
@@ -30,6 +27,24 @@
     },
     {
       "path": "./apps/identity/tsconfig.app.json"
+    },
+    {
+      "path": "./apps/backend/tsconfig.app.json"
+    },
+    {
+      "path": "./apps/catalog/tsconfig.app.json"
+    },
+    {
+      "path": "./apps/booking/tsconfig.app.json"
+    },
+    {
+      "path": "./apps/payments/tsconfig.app.json"
+    },
+    {
+      "path": "./apps/ticketing/tsconfig.app.json"
+    },
+    {
+      "path": "./apps/notifications/tsconfig.app.json"
     },
     {
       "path": "./tsconfig.spec.json"
