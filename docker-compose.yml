@@ -1,0 +1,55 @@
+services:
+    nginx:
+        image: nginx:1.30.8
+        ports:
+            - 80:80
+        volumes:
+            - ./infra/nginx/default.conf:/etc/nginx/conf.d/default.conf
+        depends_on:
+            - gateway-1
+            - gateway-2
+
+    gateway-1:
+        image: passline-gateway
+        build:
+            context: .
+            dockerfile: ./backend/Dockerfile
+            args:
+                APP_NAME: gateway
+        environment:
+            INSTANCE_ID: 1
+
+    # Same image as gateway-1 (built once there); only the environment differs
+    gateway-2:
+        image: passline-gateway
+        environment:
+            INSTANCE_ID: 2
+
+    identity:
+        build:
+            context: .
+            dockerfile: ./backend/Dockerfile
+            args:
+                APP_NAME: identity
+        environment:
+            POSTGRES_HOST: identity-db
+            POSTGRES_PORT: 5432
+            POSTGRES_USER: postgres
+            POSTGRES_PASSWORD: ${IDENTITY_POSTGRES_PASSWORD}
+            POSTGRES_DB: identity
+        depends_on:
+            - identity-db
+
+    identity-db:
+        image: postgres:13.2-alpine
+        environment:
+            POSTGRES_USER: postgres
+            POSTGRES_PASSWORD: ${IDENTITY_POSTGRES_PASSWORD}
+            POSTGRES_DB: identity
+
+    frontend:
+        build:
+            context: .
+            dockerfile: ./frontend/Dockerfile
+        ports:
+            - 5173:80
