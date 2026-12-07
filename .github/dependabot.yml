@@ -15,7 +15,7 @@ updates:
       - dependency-name: "@passline/*"
     groups:
       minor-and-patch:
-        dependency-type: "all"
+        patterns: ["*"]
         update-types: ["minor", "patch"]
 
   - package-ecosystem: "github-actions"
