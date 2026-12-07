@@ -11,8 +11,13 @@
         "url": "git+https://github.com/ali-elrogbany/passline.git"
     },
     "workspaces": [
+        "frontend",
         "backend",
         "packages/*"
     ],
-    "scripts": {}
+    "scripts": {
+        "build:packages": "npm run build -w packages --if-present",
+        "build:backend": "npm run build:packages && npm run build -w backend",
+        "build:frontend": "npm run build:packages && npm run build -w frontend"
+    }
 }

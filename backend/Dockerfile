@@ -1,14 +1,20 @@
 FROM node:22-alpine
 
-ARG APP_NAME
-ENV APP_NAME=${APP_NAME}
-
 WORKDIR /usr/src/app
 
-# Install deps first for layer caching (npm workspace: root + backend)
+# Install deps first for layer caching (npm workspace: root + backend + shared packages).
+# --workspace limits the install to backend and the workspaces it depends on.
 COPY package.json package-lock.json ./
+COPY packages ./packages
 COPY backend/package.json ./backend/
-RUN npm ci
+RUN npm ci --workspace=backend --include-workspace-root
+
+# Build every shared package (output: packages/*/dist)
+RUN npm run build:packages
+
+# Define arguments and environment variables
+ARG APP_NAME
+ENV APP_NAME=${APP_NAME}
 
 # Bundle app source
 COPY backend ./backend

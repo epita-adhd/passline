@@ -10,6 +10,7 @@ services:
             - gateway-2
 
     gateway-1:
+        image: passline-gateway
         build:
             context: .
             dockerfile: ./backend/Dockerfile
@@ -18,12 +19,9 @@ services:
         environment:
             INSTANCE_ID: 1
 
+    # Same image as gateway-1 (built once there); only the environment differs
     gateway-2:
-        build:
-            context: .
-            dockerfile: ./backend/Dockerfile
-            args:
-                APP_NAME: gateway
+        image: passline-gateway
         environment:
             INSTANCE_ID: 2
 
@@ -48,3 +46,10 @@ services:
             POSTGRES_USER: postgres
             POSTGRES_PASSWORD: ${IDENTITY_POSTGRES_PASSWORD}
             POSTGRES_DB: identity
+
+    frontend:
+        build:
+            context: .
+            dockerfile: ./frontend/Dockerfile
+        ports:
+            - 5173:80
