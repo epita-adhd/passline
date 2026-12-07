@@ -32,20 +32,20 @@ services:
       args:
         APP_NAME: identity
     environment:
-      POSTGRES_HOST: identity-db
-      POSTGRES_PORT: 5432
-      POSTGRES_USER: postgres
+      POSTGRES_HOST: ${IDENTITY_POSTGRES_HOST}
+      POSTGRES_PORT: ${IDENTITY_POSTGRES_PORT}
+      POSTGRES_USER: ${IDENTITY_POSTGRES_USER}
       POSTGRES_PASSWORD: ${IDENTITY_POSTGRES_PASSWORD}
-      POSTGRES_DB: identity
+      POSTGRES_DB: ${IDENTITY_POSTGRES_DB}
     depends_on:
       - identity-db
 
   identity-db:
     image: postgres:13.2-alpine
     environment:
-      POSTGRES_USER: postgres
+      POSTGRES_USER: ${IDENTITY_POSTGRES_USER}
       POSTGRES_PASSWORD: ${IDENTITY_POSTGRES_PASSWORD}
-      POSTGRES_DB: identity
+      POSTGRES_DB: ${IDENTITY_POSTGRES_DB}
 
   catalog:
     build:
@@ -54,20 +54,20 @@ services:
       args:
         APP_NAME: catalog
     environment:
-      POSTGRES_HOST: catalog-db
-      POSTGRES_PORT: 5432
-      POSTGRES_USER: postgres
+      POSTGRES_HOST: ${CATALOG_POSTGRES_HOST}
+      POSTGRES_PORT: ${CATALOG_POSTGRES_PORT}
+      POSTGRES_USER: ${CATALOG_POSTGRES_USER}
       POSTGRES_PASSWORD: ${CATALOG_POSTGRES_PASSWORD}
-      POSTGRES_DB: catalog
+      POSTGRES_DB: ${CATALOG_POSTGRES_DB}
     depends_on:
       - catalog-db
 
   catalog-db:
     image: postgres:13.2-alpine
     environment:
-      POSTGRES_USER: postgres
+      POSTGRES_USER: ${CATALOG_POSTGRES_USER}
       POSTGRES_PASSWORD: ${CATALOG_POSTGRES_PASSWORD}
-      POSTGRES_DB: catalog
+      POSTGRES_DB: ${CATALOG_POSTGRES_DB}
 
   booking:
     build:
@@ -76,20 +76,20 @@ services:
       args:
         APP_NAME: booking
     environment:
-      POSTGRES_HOST: booking-db
-      POSTGRES_PORT: 5432
-      POSTGRES_USER: postgres
+      POSTGRES_HOST: ${BOOKING_POSTGRES_HOST}
+      POSTGRES_PORT: ${BOOKING_POSTGRES_PORT}
+      POSTGRES_USER: ${BOOKING_POSTGRES_USER}
       POSTGRES_PASSWORD: ${BOOKING_POSTGRES_PASSWORD}
-      POSTGRES_DB: booking
+      POSTGRES_DB: ${BOOKING_POSTGRES_DB}
     depends_on:
       - booking-db
 
   booking-db:
     image: postgres:13.2-alpine
     environment:
-      POSTGRES_USER: postgres
+      POSTGRES_USER: ${BOOKING_POSTGRES_USER}
       POSTGRES_PASSWORD: ${BOOKING_POSTGRES_PASSWORD}
-      POSTGRES_DB: booking
+      POSTGRES_DB: ${BOOKING_POSTGRES_DB}
 
   payments:
     build:
@@ -98,20 +98,20 @@ services:
       args:
         APP_NAME: payments
     environment:
-      POSTGRES_HOST: payments-db
-      POSTGRES_PORT: 5432
-      POSTGRES_USER: postgres
+      POSTGRES_HOST: ${PAYMENTS_POSTGRES_HOST}
+      POSTGRES_PORT: ${PAYMENTS_POSTGRES_PORT}
+      POSTGRES_USER: ${PAYMENTS_POSTGRES_USER}
       POSTGRES_PASSWORD: ${PAYMENTS_POSTGRES_PASSWORD}
-      POSTGRES_DB: payments
+      POSTGRES_DB: ${PAYMENTS_POSTGRES_DB}
     depends_on:
       - payments-db
 
   payments-db:
     image: postgres:13.2-alpine
     environment:
-      POSTGRES_USER: postgres
+      POSTGRES_USER: ${PAYMENTS_POSTGRES_USER}
       POSTGRES_PASSWORD: ${PAYMENTS_POSTGRES_PASSWORD}
-      POSTGRES_DB: payments
+      POSTGRES_DB: ${PAYMENTS_POSTGRES_DB}
 
   ticketing:
     build:
@@ -120,20 +120,20 @@ services:
       args:
         APP_NAME: ticketing
     environment:
-      POSTGRES_HOST: ticketing-db
-      POSTGRES_PORT: 5432
-      POSTGRES_USER: postgres
+      POSTGRES_HOST: ${TICKETING_POSTGRES_HOST}
+      POSTGRES_PORT: ${TICKETING_POSTGRES_PORT}
+      POSTGRES_USER: ${TICKETING_POSTGRES_USER}
       POSTGRES_PASSWORD: ${TICKETING_POSTGRES_PASSWORD}
-      POSTGRES_DB: ticketing
+      POSTGRES_DB: ${TICKETING_POSTGRES_DB}
     depends_on:
       - ticketing-db
 
   ticketing-db:
     image: postgres:13.2-alpine
     environment:
-      POSTGRES_USER: postgres
+      POSTGRES_USER: ${TICKETING_POSTGRES_USER}
       POSTGRES_PASSWORD: ${TICKETING_POSTGRES_PASSWORD}
-      POSTGRES_DB: ticketing
+      POSTGRES_DB: ${TICKETING_POSTGRES_DB}
 
   notifications:
     build:
@@ -142,20 +142,20 @@ services:
       args:
         APP_NAME: notifications
     environment:
-      POSTGRES_HOST: notifications-db
-      POSTGRES_PORT: 5432
-      POSTGRES_USER: postgres
+      POSTGRES_HOST: ${NOTIFICATIONS_POSTGRES_HOST}
+      POSTGRES_PORT: ${NOTIFICATIONS_POSTGRES_PORT}
+      POSTGRES_USER: ${NOTIFICATIONS_POSTGRES_USER}
       POSTGRES_PASSWORD: ${NOTIFICATIONS_POSTGRES_PASSWORD}
-      POSTGRES_DB: notifications
+      POSTGRES_DB: ${NOTIFICATIONS_POSTGRES_DB}
     depends_on:
       - notifications-db
 
   notifications-db:
     image: postgres:13.2-alpine
     environment:
-      POSTGRES_USER: postgres
+      POSTGRES_USER: ${NOTIFICATIONS_POSTGRES_USER}
       POSTGRES_PASSWORD: ${NOTIFICATIONS_POSTGRES_PASSWORD}
-      POSTGRES_DB: notifications
+      POSTGRES_DB: ${NOTIFICATIONS_POSTGRES_DB}
 
   frontend:
     build:
