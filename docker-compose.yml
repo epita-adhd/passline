@@ -1,55 +1,165 @@
 services:
-    nginx:
-        image: nginx:1.30.8
-        ports:
-            - 80:80
-        volumes:
-            - ./infra/nginx/default.conf:/etc/nginx/conf.d/default.conf
-        depends_on:
-            - gateway-1
-            - gateway-2
+  nginx:
+    image: nginx:1.30.8
+    ports:
+      - 80:80
+    volumes:
+      - ./infra/nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - gateway-1
+      - gateway-2
 
-    gateway-1:
-        image: passline-gateway
-        build:
-            context: .
-            dockerfile: ./backend/Dockerfile
-            args:
-                APP_NAME: gateway
-        environment:
-            INSTANCE_ID: 1
+  gateway-1:
+    image: passline-gateway
+    build:
+      context: .
+      dockerfile: ./backend/Dockerfile
+      args:
+        APP_NAME: gateway
+    environment:
+      INSTANCE_ID: 1
 
-    # Same image as gateway-1 (built once there); only the environment differs
-    gateway-2:
-        image: passline-gateway
-        environment:
-            INSTANCE_ID: 2
+  # Same image as gateway-1 (built once there); only the environment differs
+  gateway-2:
+    image: passline-gateway
+    environment:
+      INSTANCE_ID: 2
 
-    identity:
-        build:
-            context: .
-            dockerfile: ./backend/Dockerfile
-            args:
-                APP_NAME: identity
-        environment:
-            POSTGRES_HOST: identity-db
-            POSTGRES_PORT: 5432
-            POSTGRES_USER: postgres
-            POSTGRES_PASSWORD: ${IDENTITY_POSTGRES_PASSWORD}
-            POSTGRES_DB: identity
-        depends_on:
-            - identity-db
+  identity:
+    build:
+      context: .
+      dockerfile: ./backend/Dockerfile
+      args:
+        APP_NAME: identity
+    environment:
+      POSTGRES_HOST: identity-db
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${IDENTITY_POSTGRES_PASSWORD}
+      POSTGRES_DB: identity
+    depends_on:
+      - identity-db
 
-    identity-db:
-        image: postgres:13.2-alpine
-        environment:
-            POSTGRES_USER: postgres
-            POSTGRES_PASSWORD: ${IDENTITY_POSTGRES_PASSWORD}
-            POSTGRES_DB: identity
+  identity-db:
+    image: postgres:13.2-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${IDENTITY_POSTGRES_PASSWORD}
+      POSTGRES_DB: identity
 
-    frontend:
-        build:
-            context: .
-            dockerfile: ./frontend/Dockerfile
-        ports:
-            - 5173:80
+  catalog:
+    build:
+      context: .
+      dockerfile: ./backend/Dockerfile
+      args:
+        APP_NAME: catalog
+    environment:
+      POSTGRES_HOST: catalog-db
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${CATALOG_POSTGRES_PASSWORD}
+      POSTGRES_DB: catalog
+    depends_on:
+      - catalog-db
+
+  catalog-db:
+    image: postgres:13.2-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${CATALOG_POSTGRES_PASSWORD}
+      POSTGRES_DB: catalog
+
+  booking:
+    build:
+      context: .
+      dockerfile: ./backend/Dockerfile
+      args:
+        APP_NAME: booking
+    environment:
+      POSTGRES_HOST: booking-db
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${BOOKING_POSTGRES_PASSWORD}
+      POSTGRES_DB: booking
+    depends_on:
+      - booking-db
+
+  booking-db:
+    image: postgres:13.2-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${BOOKING_POSTGRES_PASSWORD}
+      POSTGRES_DB: booking
+
+  payments:
+    build:
+      context: .
+      dockerfile: ./backend/Dockerfile
+      args:
+        APP_NAME: payments
+    environment:
+      POSTGRES_HOST: payments-db
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${PAYMENTS_POSTGRES_PASSWORD}
+      POSTGRES_DB: payments
+    depends_on:
+      - payments-db
+
+  payments-db:
+    image: postgres:13.2-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${PAYMENTS_POSTGRES_PASSWORD}
+      POSTGRES_DB: payments
+
+  ticketing:
+    build:
+      context: .
+      dockerfile: ./backend/Dockerfile
+      args:
+        APP_NAME: ticketing
+    environment:
+      POSTGRES_HOST: ticketing-db
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${TICKETING_POSTGRES_PASSWORD}
+      POSTGRES_DB: ticketing
+    depends_on:
+      - ticketing-db
+
+  ticketing-db:
+    image: postgres:13.2-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${TICKETING_POSTGRES_PASSWORD}
+      POSTGRES_DB: ticketing
+
+  notifications:
+    build:
+      context: .
+      dockerfile: ./backend/Dockerfile
+      args:
+        APP_NAME: notifications
+    environment:
+      POSTGRES_HOST: notifications-db
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${NOTIFICATIONS_POSTGRES_PASSWORD}
+      POSTGRES_DB: notifications
+    depends_on:
+      - notifications-db
+
+  notifications-db:
+    image: postgres:13.2-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${NOTIFICATIONS_POSTGRES_PASSWORD}
+      POSTGRES_DB: notifications
+
+  frontend:
+    build:
+      context: .
+      dockerfile: ./frontend/Dockerfile
+    ports:
+      - 5173:80
