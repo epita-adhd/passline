@@ -24,7 +24,9 @@
     "lint:backend": "npx --workspace=backend oxlint --type-aware -c .oxlintrc.json",
     "lint:frontend": "eslint --config frontend/eslint.config.js --quiet frontend/",
     "prepare": "husky",
-    "secretlint": "secretlint \"**/*\""
+    "secretlint": "secretlint \"**/*\"",
+    "test:packages": "npm run test -w packages --if-present",
+    "typecheck:packages": "npm run typecheck -w packages --if-present"
   },
   "lint-staged": {
     "*": [
