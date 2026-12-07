@@ -1,23 +1,62 @@
 {
-    "name": "passline",
-    "version": "1.0.0",
-    "description": "",
-    "homepage": "https://github.com/ali-elrogbany/passline#readme",
-    "bugs": {
-        "url": "https://github.com/ali-elrogbany/passline/issues"
-    },
-    "repository": {
-        "type": "git",
-        "url": "git+https://github.com/ali-elrogbany/passline.git"
-    },
-    "workspaces": [
-        "frontend",
-        "backend",
-        "packages/*"
+  "name": "passline",
+  "version": "1.0.0",
+  "description": "",
+  "homepage": "https://github.com/ali-elrogbany/passline#readme",
+  "bugs": {
+    "url": "https://github.com/ali-elrogbany/passline/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ali-elrogbany/passline.git"
+  },
+  "workspaces": [
+    "frontend",
+    "backend",
+    "packages/*"
+  ],
+  "scripts": {
+    "build:backend": "npm run build:packages && npm run build -w backend",
+    "build:frontend": "npm run build:packages && npm run build -w frontend",
+    "build:packages": "npm run build -w packages --if-present",
+    "format": "prettier --write .",
+    "prepare": "husky",
+    "secretlint": "secretlint \"**/*\""
+  },
+  "lint-staged": {
+    "*": [
+      "secretlint"
     ],
-    "scripts": {
-        "build:packages": "npm run build -w packages --if-present",
-        "build:backend": "npm run build:packages && npm run build -w backend",
-        "build:frontend": "npm run build:packages && npm run build -w frontend"
-    }
+    "frontend/**/*.{ts,tsx}": [
+      "eslint --config frontend/eslint.config.js --fix --quiet",
+      "prettier --write --log-level error"
+    ],
+    "backend/**/*.ts": [
+      "npx --workspace=backend oxlint --type-aware -c .oxlintrc.json",
+      "prettier --write --log-level error"
+    ],
+    "packages/**/*.ts": [
+      "prettier --write --log-level error"
+    ],
+    "*.{json,jsonc,md}": [
+      "prettier --write --log-level error"
+    ],
+    "*.{yml,yaml}": [
+      "yamllint",
+      "prettier --write --log-level error"
+    ]
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@secretlint/node": "^14.1.0",
+    "@secretlint/secretlint-rule-preset-recommend": "^13.1.0",
+    "eslint-config-prettier": "^10.1.9",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
+    "prettier": "^3.10.2",
+    "prettier-plugin-packagejson": "^3.1.0",
+    "secretlint": "^14.1.0",
+    "yaml-lint": "^1.7.0"
+  }
 }
