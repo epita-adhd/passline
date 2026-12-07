@@ -1,14 +1,15 @@
 {
   "name": "passline",
   "version": "1.0.0",
+  "private": true,
   "description": "",
-  "homepage": "https://github.com/ali-elrogbany/passline#readme",
+  "homepage": "https://github.com/epita-adhd/passline#readme",
   "bugs": {
-    "url": "https://github.com/ali-elrogbany/passline/issues"
+    "url": "https://github.com/epita-adhd/passline/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ali-elrogbany/passline.git"
+    "url": "git+https://github.com/epita-adhd/passline.git"
   },
   "workspaces": [
     "frontend",
