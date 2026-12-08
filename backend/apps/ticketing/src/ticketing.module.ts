@@ -1,9 +1,25 @@
 import { Module } from '@nestjs/common';
 import { TicketingController } from './ticketing.controller';
 import { TicketingService } from './ticketing.service';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { migrations } from './migrations';
 
 @Module({
-  imports: [],
+  imports: [
+    TypeOrmModule.forRoot({
+      type: 'postgres',
+      host: process.env.POSTGRES_HOST,
+      port: +process.env.POSTGRES_PORT!,
+      username: process.env.POSTGRES_USER,
+      password: process.env.POSTGRES_PASSWORD,
+      database: process.env.POSTGRES_DB,
+      autoLoadEntities: true,
+      // schema changes only happen through migrations, never synchronize
+      synchronize: false,
+      migrations,
+      migrationsRun: true,
+    }),
+  ],
   controllers: [TicketingController],
   providers: [TicketingService],
 })
