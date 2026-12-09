@@ -10,8 +10,10 @@ COPY packages ./packages
 COPY frontend/package.json ./frontend/
 RUN npm ci --workspace=frontend --include-workspace-root
 
-# Build every shared package (output: packages/*/dist)
-RUN npm run build:packages
+# Build only the shared packages the frontend depends on (output: packages/*/dist).
+# Not `build:packages`: that compiles every package, including backend-only ones
+# whose dependencies (@nestjs/*) aren't installed in this image.
+RUN npm run build -w @passline/api-client
 
 # Bundle app source
 COPY frontend ./frontend
