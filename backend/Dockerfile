@@ -9,8 +9,14 @@ COPY packages ./packages
 COPY backend/package.json ./backend/
 RUN npm ci --workspace=backend --include-workspace-root
 
-# Build every shared package (output: packages/*/dist)
-RUN npm run build:packages
+# Build only the shared packages the backend depends on (output: packages/*/dist).
+# Keep in sync with the @passline/* entries in backend/package.json. Not
+# `build:packages`: that compiles every package, including frontend-only ones
+# whose dependencies aren't installed in this image.
+RUN npm run build \
+    -w @passline/contracts \
+    -w @passline/nest-auth \
+    -w @passline/nest-observability
 
 # Define arguments and environment variables
 ARG APP_NAME

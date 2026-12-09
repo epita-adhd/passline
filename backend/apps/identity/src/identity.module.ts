@@ -1,9 +1,27 @@
 import { Module } from '@nestjs/common';
 import { IdentityController } from './identity.controller';
 import { IdentityService } from './identity.service';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { migrations } from './migrations';
+import { HealthModule } from '@passline/nest-observability';
 
 @Module({
-  imports: [],
+  imports: [
+    TypeOrmModule.forRoot({
+      type: 'postgres',
+      host: process.env.POSTGRES_HOST,
+      port: +process.env.POSTGRES_PORT!,
+      username: process.env.POSTGRES_USER,
+      password: process.env.POSTGRES_PASSWORD,
+      database: process.env.POSTGRES_DB,
+      autoLoadEntities: true,
+      // schema changes only happen through migrations, never synchronize
+      synchronize: false,
+      migrations,
+      migrationsRun: true,
+    }),
+    HealthModule.forRoot(),
+  ],
   controllers: [IdentityController],
   providers: [IdentityService],
 })

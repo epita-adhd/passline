@@ -1,0 +1,1 @@
+export const HEALTH_OPTIONS = Symbol('PASSLINE_HEALTH_OPTIONS');

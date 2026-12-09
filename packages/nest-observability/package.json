@@ -40,8 +40,11 @@
   "peerDependencies": {
     "@nestjs/common": "^12.0.1",
     "@nestjs/core": "^12.0.1",
+    "@nestjs/terminus": "^12.2.1",
+    "@nestjs/typeorm": "^12.0.3",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.1"
+    "rxjs": "^7.8.1",
+    "typeorm": "^1.1.4"
   },
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"
