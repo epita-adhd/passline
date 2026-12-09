@@ -1,0 +1,119 @@
+import { CORRELATION_ID_HEADER, ProblemDetails } from '@epita-adhd/contracts';
+import {
+  GatewayTimeoutException,
+  HttpException,
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import { ClsService } from 'nestjs-cls';
+import { CORRELATION_ID_KEY } from '../correlation/correlation-id';
+
+const REQUEST_TIMEOUT_MS = 3000;
+
+type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+/**
+ * The way for the gateway and the services to call each other over HTTP.
+ *
+ * - The correlation ID of the current request is sent along.
+ * - A call that takes longer than 3 seconds is aborted.
+ * - Failures are thrown as Nest HTTP exceptions, so if the caller doesn't catch
+ *   them, they reach its own client as a Problem Details response:
+ *     - error response from the other service -> same status and detail
+ *     - no answer in time                     -> 504 Gateway Timeout
+ *     - service unreachable                   -> 503 Service Unavailable
+ *
+ * @example
+ * const user = await this.apiRequest.get<User>('http://identity:3000/users/42');
+ */
+@Injectable()
+export class ApiRequestService {
+  private readonly logger = new Logger(ApiRequestService.name);
+
+  constructor(private readonly cls: ClsService) {}
+
+  get<T>(url: string): Promise<T> {
+    return this.send<T>('GET', url);
+  }
+
+  post<T>(url: string, body?: unknown): Promise<T> {
+    return this.send<T>('POST', url, body);
+  }
+
+  put<T>(url: string, body?: unknown): Promise<T> {
+    return this.send<T>('PUT', url, body);
+  }
+
+  patch<T>(url: string, body?: unknown): Promise<T> {
+    return this.send<T>('PATCH', url, body);
+  }
+
+  delete<T>(url: string): Promise<T> {
+    return this.send<T>('DELETE', url);
+  }
+
+  private async send<T>(method: HttpMethod, url: string, body?: unknown): Promise<T> {
+    const correlationId = this.cls.get<string | undefined>(CORRELATION_ID_KEY);
+    const headers: Record<string, string> = {};
+
+    if (correlationId) {
+      headers[CORRELATION_ID_HEADER] = correlationId;
+    }
+
+    if (body !== undefined) {
+      headers['Content-Type'] = 'application/json';
+    }
+
+    let response: Response;
+    let responseText: string;
+
+    try {
+      response = await fetch(url, {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+      responseText = await response.text();
+    } catch (error) {
+      this.logger.error(`[${correlationId}] ${method} ${url} got no response: ${String(error)}`);
+      throw this.toNoResponseException(error);
+    }
+
+    if (!response.ok) {
+      throw new HttpException(this.readErrorDetail(responseText), response.status);
+    }
+
+    // e.g. 204 No Content
+    if (responseText === '') {
+      return undefined as T;
+    }
+
+    return JSON.parse(responseText) as T;
+  }
+
+  /** The messages stay vague on purpose: internal URLs must not reach the client. */
+  private toNoResponseException(error: unknown): HttpException {
+    const timedOut = (error as Error).name === 'TimeoutError';
+
+    if (timedOut) {
+      return new GatewayTimeoutException('A service did not respond in time', { cause: error });
+    }
+
+    return new ServiceUnavailableException('A service is unavailable', { cause: error });
+  }
+
+  /** Reads `detail` from the Problem Details body sent by the other service. */
+  private readErrorDetail(responseText: string): string {
+    const fallback = 'The request to a service failed';
+
+    try {
+      const problem = JSON.parse(responseText) as Partial<ProblemDetails>;
+      return problem.detail ?? fallback;
+    } catch {
+      // The body wasn't JSON
+      return fallback;
+    }
+  }
+}

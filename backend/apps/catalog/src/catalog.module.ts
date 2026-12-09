@@ -3,10 +3,12 @@ import { CatalogController } from './catalog.controller';
 import { CatalogService } from './catalog.service';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { migrations } from './migrations';
-import { HealthModule } from '@epita-adhd/nest-observability';
+import { CorrelationModule, ErrorsModule, HealthModule } from '@epita-adhd/nest-observability';
 
 @Module({
   imports: [
+    CorrelationModule,
+    ErrorsModule,
     TypeOrmModule.forRoot({
       type: 'postgres',
       host: process.env.POSTGRES_HOST,
