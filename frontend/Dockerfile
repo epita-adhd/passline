@@ -13,7 +13,7 @@ RUN npm ci --workspace=frontend --include-workspace-root
 # Build only the shared packages the frontend depends on (output: packages/*/dist).
 # Not `build:packages`: that compiles every package, including backend-only ones
 # whose dependencies (@nestjs/*) aren't installed in this image.
-RUN npm run build -w @passline/api-client
+RUN npm run build -w @epita-adhd/api-client
 
 # Bundle app source
 COPY frontend ./frontend

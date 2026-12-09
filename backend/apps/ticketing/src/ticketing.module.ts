@@ -3,7 +3,7 @@ import { TicketingController } from './ticketing.controller';
 import { TicketingService } from './ticketing.service';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { migrations } from './migrations';
-import { HealthModule } from '@passline/nest-observability';
+import { HealthModule } from '@epita-adhd/nest-observability';
 
 @Module({
   imports: [

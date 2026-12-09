@@ -3,7 +3,7 @@ import { NotificationsController } from './notifications.controller';
 import { NotificationsService } from './notifications.service';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { migrations } from './migrations';
-import { HealthModule } from '@passline/nest-observability';
+import { HealthModule } from '@epita-adhd/nest-observability';
 
 @Module({
   imports: [

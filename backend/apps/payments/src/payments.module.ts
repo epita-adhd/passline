@@ -3,7 +3,7 @@ import { PaymentsController } from './payments.controller';
 import { PaymentsService } from './payments.service';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { migrations } from './migrations';
-import { HealthModule } from '@passline/nest-observability';
+import { HealthModule } from '@epita-adhd/nest-observability';
 
 @Module({
   imports: [
