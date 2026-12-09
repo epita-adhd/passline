@@ -1,14 +1,15 @@
 {
   "name": "passline",
   "version": "1.0.0",
+  "private": true,
   "description": "",
-  "homepage": "https://github.com/ali-elrogbany/passline#readme",
+  "homepage": "https://github.com/epita-adhd/passline#readme",
   "bugs": {
-    "url": "https://github.com/ali-elrogbany/passline/issues"
+    "url": "https://github.com/epita-adhd/passline/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ali-elrogbany/passline.git"
+    "url": "git+https://github.com/epita-adhd/passline.git"
   },
   "workspaces": [
     "frontend",
@@ -18,12 +19,15 @@
   "scripts": {
     "build:backend": "npm run build:packages && npm run build -w backend",
     "build:frontend": "npm run build:packages && npm run build -w frontend",
-    "build:packages": "npm run build -w 'packages/*' --if-present",
+    "build:packages": "npm run build -w @epita-adhd/contracts && npm run build -w @epita-adhd/nest-observability -w @epita-adhd/nest-auth -w @epita-adhd/api-client",
     "format": "prettier --write .",
     "lint:backend": "npx --workspace=backend oxlint --type-aware -c .oxlintrc.json",
     "lint:frontend": "eslint --config frontend/eslint.config.js --quiet frontend/",
     "prepare": "husky",
-    "secretlint": "secretlint \"**/*\""
+    "release": "npm run build:packages && changeset publish",
+    "secretlint": "secretlint \"**/*\"",
+    "test:packages": "npm run test -w packages --if-present",
+    "typecheck:packages": "npm run typecheck -w packages --if-present"
   },
   "lint-staged": {
     "*": [
@@ -49,6 +53,7 @@
     ]
   },
   "devDependencies": {
+    "@changesets/cli": "^3.1.0",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@secretlint/node": "^14.1.0",
@@ -59,6 +64,8 @@
     "prettier": "^3.10.2",
     "prettier-plugin-packagejson": "^3.1.0",
     "secretlint": "^14.1.0",
+    "tsup": "^9.0.0",
+    "vitest": "^5.1.2",
     "yaml-lint": "^1.7.0"
   }
 }
