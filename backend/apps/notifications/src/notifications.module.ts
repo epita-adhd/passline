@@ -3,6 +3,7 @@ import { NotificationsController } from './notifications.controller';
 import { NotificationsService } from './notifications.service';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { migrations } from './migrations';
+import { HealthModule } from '@passline/nest-observability';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { migrations } from './migrations';
       migrations,
       migrationsRun: true,
     }),
+    HealthModule.forRoot(),
   ],
   controllers: [NotificationsController],
   providers: [NotificationsService],

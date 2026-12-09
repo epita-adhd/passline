@@ -3,6 +3,7 @@ import { TicketingController } from './ticketing.controller';
 import { TicketingService } from './ticketing.service';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { migrations } from './migrations';
+import { HealthModule } from '@passline/nest-observability';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { migrations } from './migrations';
       migrations,
       migrationsRun: true,
     }),
+    HealthModule.forRoot(),
   ],
   controllers: [TicketingController],
   providers: [TicketingService],

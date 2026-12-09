@@ -3,6 +3,7 @@ import { CatalogController } from './catalog.controller';
 import { CatalogService } from './catalog.service';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { migrations } from './migrations';
+import { HealthModule } from '@passline/nest-observability';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { migrations } from './migrations';
       migrations,
       migrationsRun: true,
     }),
+    HealthModule.forRoot(),
   ],
   controllers: [CatalogController],
   providers: [CatalogService],
