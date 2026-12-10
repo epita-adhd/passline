@@ -10,13 +10,14 @@ COPY backend/package.json ./backend/
 RUN npm ci --workspace=backend --include-workspace-root
 
 # Build only the shared packages the backend depends on (output: packages/*/dist).
-# Keep in sync with the @passline/* entries in backend/package.json. Not
+# Keep in sync with the @epita-adhd/* entries in backend/package.json. Not
 # `build:packages`: that compiles every package, including frontend-only ones
 # whose dependencies aren't installed in this image.
 RUN npm run build \
-    -w @passline/contracts \
-    -w @passline/nest-auth \
-    -w @passline/nest-observability
+    -w @epita-adhd/contracts \
+    -w @epita-adhd/nest-auth \
+    -w @epita-adhd/nest-observability \
+    -w @epita-adhd/nest-transport
 
 # Define arguments and environment variables
 ARG APP_NAME

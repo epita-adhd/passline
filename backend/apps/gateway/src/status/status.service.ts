@@ -3,7 +3,7 @@ import { FetchHealthIndicator, HealthCheckResult, HealthCheckService } from '@ne
 import { SERVICES, ServiceName, serviceUrl } from './services';
 import type { OverallStatus, ServiceStates, StatusResponse } from './status.types';
 
-/** Every service exposes its readiness check at this path (see @passline/nest-observability). */
+/** Every service exposes its readiness check at this path (see @epita-adhd/nest-observability). */
 const READINESS_PATH = '/health/ready';
 
 /** A service that hasn't answered within this time is reported as down. */
