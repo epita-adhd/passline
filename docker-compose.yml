@@ -37,8 +37,14 @@ services:
       POSTGRES_USER: ${IDENTITY_POSTGRES_USER}
       POSTGRES_PASSWORD: ${IDENTITY_POSTGRES_PASSWORD}
       POSTGRES_DB: ${IDENTITY_POSTGRES_DB}
+      RABBITMQ_HOST: ${RABBITMQ_HOST}
+      RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASSWORD}
     depends_on:
-      - identity-db
+      identity-db:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
 
   identity-db:
     image: postgres:13.2-alpine
@@ -59,8 +65,14 @@ services:
       POSTGRES_USER: ${CATALOG_POSTGRES_USER}
       POSTGRES_PASSWORD: ${CATALOG_POSTGRES_PASSWORD}
       POSTGRES_DB: ${CATALOG_POSTGRES_DB}
+      RABBITMQ_HOST: ${RABBITMQ_HOST}
+      RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASSWORD}
     depends_on:
-      - catalog-db
+      catalog-db:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
 
   catalog-db:
     image: postgres:13.2-alpine
@@ -81,8 +93,14 @@ services:
       POSTGRES_USER: ${BOOKING_POSTGRES_USER}
       POSTGRES_PASSWORD: ${BOOKING_POSTGRES_PASSWORD}
       POSTGRES_DB: ${BOOKING_POSTGRES_DB}
+      RABBITMQ_HOST: ${RABBITMQ_HOST}
+      RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASSWORD}
     depends_on:
-      - booking-db
+      booking-db:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
 
   booking-db:
     image: postgres:13.2-alpine
@@ -103,8 +121,14 @@ services:
       POSTGRES_USER: ${PAYMENTS_POSTGRES_USER}
       POSTGRES_PASSWORD: ${PAYMENTS_POSTGRES_PASSWORD}
       POSTGRES_DB: ${PAYMENTS_POSTGRES_DB}
+      RABBITMQ_HOST: ${RABBITMQ_HOST}
+      RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASSWORD}
     depends_on:
-      - payments-db
+      payments-db:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
 
   payments-db:
     image: postgres:13.2-alpine
@@ -125,8 +149,14 @@ services:
       POSTGRES_USER: ${TICKETING_POSTGRES_USER}
       POSTGRES_PASSWORD: ${TICKETING_POSTGRES_PASSWORD}
       POSTGRES_DB: ${TICKETING_POSTGRES_DB}
+      RABBITMQ_HOST: ${RABBITMQ_HOST}
+      RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASSWORD}
     depends_on:
-      - ticketing-db
+      ticketing-db:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
 
   ticketing-db:
     image: postgres:13.2-alpine
@@ -147,8 +177,14 @@ services:
       POSTGRES_USER: ${NOTIFICATIONS_POSTGRES_USER}
       POSTGRES_PASSWORD: ${NOTIFICATIONS_POSTGRES_PASSWORD}
       POSTGRES_DB: ${NOTIFICATIONS_POSTGRES_DB}
+      RABBITMQ_HOST: ${RABBITMQ_HOST}
+      RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASSWORD}
     depends_on:
-      - notifications-db
+      notifications-db:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
 
   notifications-db:
     image: postgres:13.2-alpine
@@ -166,21 +202,21 @@ services:
 
   rabbitmq:
     image: rabbitmq:4.4-management-alpine
+    hostname: rabbitmq
     ports:
       - 15672:15672
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASSWORD}
-    configs:
-      - source: rabbitmq-plugins
-        target: /etc/rabbitmq/enabled_plugins
     volumes:
       - rabbitmq-lib:/var/lib/rabbitmq/
       - rabbitmq-log:/var/log/rabbitmq
-
-configs:
-  rabbitmq-plugins:
-    content: '[rabbitmq_management].'
+    healthcheck:
+      test: ['CMD', 'rabbitmq-diagnostics', '-q', 'check_port_connectivity']
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
 
 volumes:
   rabbitmq-lib:
