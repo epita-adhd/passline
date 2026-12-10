@@ -3,10 +3,12 @@ import { TicketingController } from './ticketing.controller';
 import { TicketingService } from './ticketing.service';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { migrations } from './migrations';
-import { HealthModule } from '@passline/nest-observability';
+import { CorrelationModule, ErrorsModule, HealthModule } from '@epita-adhd/nest-observability';
 
 @Module({
   imports: [
+    CorrelationModule,
+    ErrorsModule,
     TypeOrmModule.forRoot({
       type: 'postgres',
       host: process.env.POSTGRES_HOST,

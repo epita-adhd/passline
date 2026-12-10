@@ -11,13 +11,13 @@ const nodeExternals = require('webpack-node-externals');
  * (the Docker image has the full install), so each package, notably
  * @nestjs/core, exists once. Mixing bundled and external copies of the same
  * package breaks Nest's dependency injection.
- * Workspace libraries (@passline/*) are still bundled.
+ * Workspace libraries (@epita-adhd/*) are still bundled.
  */
 module.exports = () => ({
   externals: [
     nodeExternals({
       modulesDir: require('node:path').resolve(__dirname, '../node_modules'),
-      allowlist: [/^@passline\//],
+      allowlist: [/^@epita-adhd\//],
     }),
   ],
 });

@@ -1,9 +1,13 @@
-import { Controller, Get, Inject } from '@nestjs/common';
+import { Controller, Get, Inject, UseFilters } from '@nestjs/common';
+import { BaseExceptionFilter } from '@nestjs/core';
 import { HealthCheck, HealthCheckService, TypeOrmHealthIndicator } from '@nestjs/terminus';
 import { HEALTH_OPTIONS } from './health.constants';
 import type { HealthModuleOptions } from './health.options';
 
 @Controller('health')
+// A failed check keeps Terminus' own body (which dependency is down) instead of
+// being rewritten by ProblemDetailsFilter
+@UseFilters(BaseExceptionFilter)
 export class HealthController {
   constructor(
     private readonly health: HealthCheckService,
