@@ -1,8 +1,8 @@
-import { CORRELATION_ID_HEADER } from '@epita-adhd/contracts';
+import { CORRELATION_ID_HEADER, CORRELATION_ID_KEY } from '@epita-adhd/contracts';
 import { Injectable, NestMiddleware } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 import { ClsService } from 'nestjs-cls';
-import { CORRELATION_ID_KEY, resolveCorrelationId } from './correlation-id';
+import { resolveCorrelationId } from './correlation-id';
 
 /**
  * Gives every incoming request a correlation ID:

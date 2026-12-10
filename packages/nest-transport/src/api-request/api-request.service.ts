@@ -1,4 +1,9 @@
-import { CORRELATION_ID_HEADER, ProblemDetails } from '@epita-adhd/contracts';
+import {
+  CORRELATION_ID_HEADER,
+  CORRELATION_ID_KEY,
+  CorrelationId,
+  ProblemDetails,
+} from '@epita-adhd/contracts';
 import {
   GatewayTimeoutException,
   HttpException,
@@ -7,7 +12,6 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ClsService } from 'nestjs-cls';
-import { CORRELATION_ID_KEY } from '../correlation/correlation-id';
 
 const REQUEST_TIMEOUT_MS = 3000;
 
@@ -54,7 +58,7 @@ export class ApiRequestService {
   }
 
   private async send<T>(method: HttpMethod, url: string, body?: unknown): Promise<T> {
-    const correlationId = this.cls.get<string | undefined>(CORRELATION_ID_KEY);
+    const correlationId = this.cls.get<CorrelationId | undefined>(CORRELATION_ID_KEY);
     const headers: Record<string, string> = {};
 
     if (correlationId) {

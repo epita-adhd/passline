@@ -3,7 +3,7 @@
 '@epita-adhd/nest-observability': minor
 ---
 
-Added correlation IDs, Problem Details error responses and an API request service for calls between services.
+Added correlation IDs and Problem Details error responses.
 
-- `contracts`: `CORRELATION_ID_HEADER` and the `ProblemDetails` type.
-- `nest-observability`: `CorrelationModule`, `ErrorsModule` and `ApiRequestModule`. Requires `nestjs-cls`.
+- `contracts`: `CORRELATION_ID_HEADER`, `CORRELATION_ID_KEY`, `correlationIdSchema`, and the `CorrelationId` and `ProblemDetails` types.
+- `nest-observability`: `CorrelationModule` and `ErrorsModule`. Requires `nestjs-cls`.

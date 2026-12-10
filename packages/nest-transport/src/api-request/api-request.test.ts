@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { CorrelationModule, ErrorsModule } from '@epita-adhd/nest-observability';
 import {
   Body,
   Controller,
@@ -11,8 +12,6 @@ import {
 } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { CorrelationModule } from '../correlation';
-import { ErrorsModule } from '../errors';
 import { ApiRequestModule } from './api-request.module';
 import { ApiRequestService } from './api-request.service';
 
@@ -33,11 +32,6 @@ class TestController {
   @Get('missing')
   missing() {
     throw new NotFoundException('Event not found');
-  }
-
-  @Get('crash')
-  crash() {
-    throw new Error('secret internal message');
   }
 
   @Get('slow')
@@ -85,28 +79,11 @@ afterAll(async () => {
   await app.close();
 });
 
-function request(path: string, init: RequestInit = {}) {
+function request(path: string) {
   return fetch(`${baseUrl}${path}`, {
-    ...init,
-    headers: { 'X-Correlation-Id': CORRELATION_ID, ...init.headers },
+    headers: { 'X-Correlation-Id': CORRELATION_ID },
   });
 }
-
-describe('correlation ID', () => {
-  it('reuses a valid ID and returns it', async () => {
-    const response = await request('/call/echo');
-
-    expect(response.headers.get('x-correlation-id')).toBe(CORRELATION_ID);
-  });
-
-  it.each(['', 'not-a-uuid'])('replaces the invalid ID "%s"', async (invalid) => {
-    const response = await request('/call/echo', { headers: { 'X-Correlation-Id': invalid } });
-    const newId = response.headers.get('x-correlation-id');
-
-    expect(newId).toMatch(/^[0-9a-f-]{36}$/);
-    expect(await response.json()).toMatchObject({ correlationId: newId });
-  });
-});
 
 describe('ApiRequestService', () => {
   it('sends the correlation ID and the body to the other service', async () => {
@@ -138,47 +115,5 @@ describe('ApiRequestService', () => {
     const response = await request('/call/slow');
 
     expect(response.status).toBe(504);
-  });
-});
-
-describe('error responses', () => {
-  it('are Problem Details with the correlation ID', async () => {
-    const response = await request('/missing?token=abc');
-
-    expect(response.headers.get('content-type')).toContain('application/problem+json');
-    expect(await response.json()).toEqual({
-      type: 'about:blank',
-      title: 'Not Found',
-      status: 404,
-      detail: 'Event not found',
-      instance: '/missing',
-      correlationId: CORRELATION_ID,
-    });
-  });
-
-  it('do not reveal the message of an unexpected error', async () => {
-    const response = await request('/crash');
-
-    expect(response.status).toBe(500);
-    expect(await response.json()).toMatchObject({ detail: 'An unexpected error occurred' });
-  });
-
-  it('cover unknown routes', async () => {
-    const response = await request('/nope');
-
-    expect(response.status).toBe(404);
-    expect(await response.json()).toMatchObject({ correlationId: CORRELATION_ID });
-  });
-
-  it('keep the correlation ID when the body is not valid JSON', async () => {
-    const response = await request('/echo', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: '{',
-    });
-
-    expect(response.status).toBe(400);
-    expect(response.headers.get('x-correlation-id')).toBe(CORRELATION_ID);
-    expect(await response.json()).toMatchObject({ correlationId: CORRELATION_ID });
   });
 });

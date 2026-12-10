@@ -1,9 +1,14 @@
 import { STATUS_CODES } from 'node:http';
-import { CORRELATION_ID_HEADER, ProblemDetails } from '@epita-adhd/contracts';
+import {
+  CORRELATION_ID_HEADER,
+  CORRELATION_ID_KEY,
+  CorrelationId,
+  ProblemDetails,
+} from '@epita-adhd/contracts';
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { ClsService } from 'nestjs-cls';
-import { CORRELATION_ID_KEY, resolveCorrelationId } from '../correlation/correlation-id';
+import { resolveCorrelationId } from '../correlation/correlation-id';
 
 /**
  * Turns every error thrown while handling a request into a Problem Details
@@ -47,11 +52,11 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       .json(problem);
   }
 
-  private getCorrelationId(request: Request): string {
+  private getCorrelationId(request: Request): CorrelationId {
     // Some errors happen before the middleware has run (e.g. a body that isn't
     // valid JSON), so there is nothing stored yet.
     return (
-      this.cls.get<string | undefined>(CORRELATION_ID_KEY) ??
+      this.cls.get<CorrelationId | undefined>(CORRELATION_ID_KEY) ??
       resolveCorrelationId(request.headers[CORRELATION_ID_HEADER.toLowerCase()])
     );
   }

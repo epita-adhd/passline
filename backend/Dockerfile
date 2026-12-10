@@ -16,7 +16,8 @@ RUN npm ci --workspace=backend --include-workspace-root
 RUN npm run build \
     -w @epita-adhd/contracts \
     -w @epita-adhd/nest-auth \
-    -w @epita-adhd/nest-observability
+    -w @epita-adhd/nest-observability \
+    -w @epita-adhd/nest-transport
 
 # Define arguments and environment variables
 ARG APP_NAME
