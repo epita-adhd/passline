@@ -1,5 +1,21 @@
 # @epita-adhd/nest-observability
 
+## 0.3.0
+
+### Minor Changes
+
+- 9e867ad: Added correlation IDs and Problem Details error responses.
+
+  - `contracts`: `CORRELATION_ID_HEADER`, `CORRELATION_ID_KEY`, `correlationIdSchema`, and the `CorrelationId` and `ProblemDetails` types.
+  - `nest-observability`: `CorrelationModule` and `ErrorsModule`. Requires `nestjs-cls`.
+
+- 9e867ad: Added health check
+
+### Patch Changes
+
+- Updated dependencies [9e867ad]
+  - @epita-adhd/contracts@0.2.0
+
 ## 0.2.0
 
 ### Minor Changes
