@@ -1,3 +1,2 @@
-export { setupDeadLetterQueue } from './dead-letter-queue';
-export { EVENTS_CLIENT, EventsClientModule } from './events-client.module';
-export { rabbitMqClientOptions, rabbitMqOptions } from './rabbitmq.options';
+export { rabbitMqOptions, setupDeadLetterQueue } from './consumer';
+export { EVENTS_CLIENT, EventsClientModule, rabbitMqClientOptions } from './publisher';

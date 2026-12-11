@@ -1,5 +1,5 @@
 import { connect } from 'amqplib';
-import { deadLetterExchangeName, rabbitMqConnection } from './config';
+import { deadLetterExchangeName, rabbitMqConnection } from '../config';
 
 /**
  * Creates the place where the rejected messages of `queue` are kept: the

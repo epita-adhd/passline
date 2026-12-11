@@ -1,6 +1,6 @@
 import { DynamicModule, Module } from '@nestjs/common';
 import { ClientsModule } from '@nestjs/microservices';
-import { rabbitMqClientOptions } from './rabbitmq.options';
+import { rabbitMqClientOptions } from './publisher.options';
 
 /** Injection token of the client that publishes events. */
 export const EVENTS_CLIENT = 'EVENTS_CLIENT';

@@ -4,7 +4,7 @@ import { ClientProxy, ClientRMQ } from '@nestjs/microservices';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { EVENTS_CLIENT, EventsClientModule } from './events-client.module';
-import { rabbitMqClientOptions } from './rabbitmq.options';
+import { rabbitMqClientOptions } from './publisher.options';
 
 @Injectable()
 class Publisher {
