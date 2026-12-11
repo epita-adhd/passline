@@ -8,6 +8,9 @@ export function rabbitMqConnection() {
   };
 }
 
+/** The one exchange every event is published to. Consumers bind their queue to it. */
+export const EVENTS_EXCHANGE = 'passline.events';
+
 /** The exchange that receives the messages a queue rejects. */
 export function deadLetterExchangeName(queue: string): string {
   return `${queue}_dlx`;

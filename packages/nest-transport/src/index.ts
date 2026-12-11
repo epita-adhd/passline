@@ -1,2 +1,8 @@
 export { ApiRequestModule, ApiRequestService } from './api-request';
-export { rabbitMqOptions, setupDeadLetterQueue } from './rabbitmq';
+export {
+  EVENTS_CLIENT,
+  EventsClientModule,
+  rabbitMqClientOptions,
+  rabbitMqOptions,
+  setupDeadLetterQueue,
+} from './rabbitmq';
