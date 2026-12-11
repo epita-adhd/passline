@@ -1,10 +1,11 @@
 import { NestFactory } from '@nestjs/core';
-import { rabbitMqOptions } from '@epita-adhd/nest-transport';
+import { rabbitMqOptions, setupDeadLetterQueue } from '@epita-adhd/nest-transport';
 import { IdentityModule } from './identity.module';
 
 async function bootstrap() {
   const app = await NestFactory.create(IdentityModule);
 
+  await setupDeadLetterQueue('identity');
   app.connectMicroservice(rabbitMqOptions('identity'));
   await app.startAllMicroservices();
 

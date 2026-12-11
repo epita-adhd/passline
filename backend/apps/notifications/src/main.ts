@@ -1,10 +1,11 @@
 import { NestFactory } from '@nestjs/core';
-import { rabbitMqOptions } from '@epita-adhd/nest-transport';
+import { rabbitMqOptions, setupDeadLetterQueue } from '@epita-adhd/nest-transport';
 import { NotificationsModule } from './notifications.module';
 
 async function bootstrap() {
   const app = await NestFactory.create(NotificationsModule);
 
+  await setupDeadLetterQueue('notifications');
   app.connectMicroservice(rabbitMqOptions('notifications'));
   await app.startAllMicroservices();
 

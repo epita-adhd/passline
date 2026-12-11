@@ -1,10 +1,11 @@
 import { NestFactory } from '@nestjs/core';
-import { rabbitMqOptions } from '@epita-adhd/nest-transport';
+import { rabbitMqOptions, setupDeadLetterQueue } from '@epita-adhd/nest-transport';
 import { BookingModule } from './booking.module';
 
 async function bootstrap() {
   const app = await NestFactory.create(BookingModule);
 
+  await setupDeadLetterQueue('booking');
   app.connectMicroservice(rabbitMqOptions('booking'));
   await app.startAllMicroservices();
 
