@@ -1,26 +1,31 @@
 import { DynamicModule, Module } from '@nestjs/common';
 import { ClientsModule } from '@nestjs/microservices';
 import { rabbitMqClientOptions } from './publisher.options';
-
-/** Injection token of the client that publishes events. */
-export const EVENTS_CLIENT = 'EVENTS_CLIENT';
+import { EVENTS_CLIENT } from './tokens';
 
 /**
- * Gives a service a client to publish events to the `passline.events` exchange.
+ * Gives a service the client that publishes to the `passline.events` exchange.
  * Import it in any module that sends events. Reads the same RABBITMQ_* variables
  * as `rabbitMqOptions`.
  *
- * `emit` returns an Observable that does nothing until it's subscribed to, so
- * always wait for it, otherwise nothing is sent:
+ * It only provides the connection (`EVENTS_CLIENT`). To publish, add
+ * `EventPublisher` to the providers of the module that imports it.
  *
  * @example
  * // booking.module.ts
- * @Module({ imports: [EventsClientModule.register()] })
+ * @Module({
+ *   imports: [EventsClientModule.register()],
+ *   providers: [EventPublisher, BookingService],
+ * })
  *
  * // booking.service.ts
- * constructor(@Inject(EVENTS_CLIENT) private readonly events: ClientProxy) {}
+ * constructor(private readonly events: EventPublisher) {}
  *
- * await lastValueFrom(this.events.emit(EVENT_TYPES.ORDER_CREATED, envelope));
+ * await this.events.publish({
+ *   type: EVENT_TYPES.ORDER_CREATED,
+ *   producer: 'booking',
+ *   payload: { orderId },
+ * });
  */
 @Module({})
 export class EventsClientModule {

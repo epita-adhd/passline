@@ -2,9 +2,11 @@ import 'reflect-metadata';
 import { Inject, Injectable, Module } from '@nestjs/common';
 import { ClientProxy, ClientRMQ } from '@nestjs/microservices';
 import { Test } from '@nestjs/testing';
+import { ClsModule } from 'nestjs-cls';
 import { describe, expect, it } from 'vitest';
-import { EVENTS_CLIENT, EventsClientModule } from './events-client.module';
+import { EventsClientModule } from './events-client.module';
 import { rabbitMqClientOptions } from './publisher.options';
+import { EVENTS_CLIENT } from './tokens';
 
 @Injectable()
 class Publisher {
@@ -12,7 +14,10 @@ class Publisher {
 }
 
 // Like a service's own module: it imports the client module and injects the client
-@Module({ imports: [EventsClientModule.register()], providers: [Publisher] })
+@Module({
+  imports: [ClsModule.forRoot({ global: true }), EventsClientModule.register()],
+  providers: [Publisher],
+})
 class ServiceModule {}
 
 describe('EventsClientModule', () => {
