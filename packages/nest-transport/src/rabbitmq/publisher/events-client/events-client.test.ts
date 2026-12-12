@@ -5,7 +5,7 @@ import { Test } from '@nestjs/testing';
 import { ClsModule } from 'nestjs-cls';
 import { describe, expect, it } from 'vitest';
 import { EventsClientModule } from './events-client.module';
-import { rabbitMqClientOptions } from './publisher.options';
+import { rabbitMqClientOptions } from './events-client.options';
 import { EVENTS_CLIENT } from './tokens';
 
 @Injectable()

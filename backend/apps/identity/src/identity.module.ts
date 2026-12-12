@@ -4,6 +4,7 @@ import { IdentityService } from './identity.service';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { migrations } from './migrations';
 import { CorrelationModule, ErrorsModule, HealthModule } from '@epita-adhd/nest-observability';
+import { EventOutboxModule } from '@epita-adhd/nest-transport';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { CorrelationModule, ErrorsModule, HealthModule } from '@epita-adhd/nest-
       migrationsRun: true,
     }),
     HealthModule.forRoot(),
+    EventOutboxModule.register(),
   ],
   controllers: [IdentityController],
   providers: [IdentityService],

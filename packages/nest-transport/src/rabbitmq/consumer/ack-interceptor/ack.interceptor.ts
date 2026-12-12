@@ -3,9 +3,9 @@ import { RmqContext } from '@nestjs/microservices';
 import { Observable, tap } from 'rxjs';
 
 /**
- * Confirms a RabbitMQ message to the broker once its handler has finished.
- * `rabbitMqOptions` turns off auto-ack, so without this the message stays
- * unacknowledged and RabbitMQ keeps it.
+ * Acks a RabbitMQ message once its handler has finished, and rejects it (no requeue,
+ * so it goes to the dead-letter queue) if the handler throws. `rabbitMqOptions`
+ * turns auto-ack off, so without this the message stays unacknowledged.
  *
  * @example
  * @UseInterceptors(AckInterceptor)
@@ -15,7 +15,7 @@ import { Observable, tap } from 'rxjs';
 @Injectable()
 export class AckInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
-    // Only RabbitMQ handlers have something to ack: HTTP routes and other transports pass through
+    // HTTP routes and other transports have nothing to ack
     if (context.getType() !== 'rpc') return next.handle();
     const rmqContext = context.switchToRpc().getContext();
     if (!(rmqContext instanceof RmqContext)) return next.handle();
@@ -26,7 +26,7 @@ export class AckInterceptor implements NestInterceptor {
     return next.handle().pipe(
       tap({
         complete: () => channel.ack(message),
-        // Not requeued: it would fail again. RabbitMQ sends it to the dead-letter queue.
+        // No requeue: the message would fail the same way again
         error: () => channel.nack(message, false, false),
       })
     );

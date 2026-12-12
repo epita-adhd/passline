@@ -1,4 +1,3 @@
-/** Where RabbitMQ is and how to log in, read from the environment. */
 export function rabbitMqConnection() {
   return {
     hostname: process.env.RABBITMQ_HOST,
@@ -8,10 +7,10 @@ export function rabbitMqConnection() {
   };
 }
 
-/** The one exchange every event is published to. Consumers bind their queue to it. */
+/** The topic exchange every event goes through. Each consumer binds its queue to it. */
 export const EVENTS_EXCHANGE = 'passline.events';
 
-/** The exchange that receives the messages a queue rejects. */
+/** The exchange that receives the messages rejected from `queue`. */
 export function deadLetterExchangeName(queue: string): string {
   return `${queue}_dlx`;
 }

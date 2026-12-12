@@ -85,6 +85,6 @@ NATS reports its metrics as JSON, so Prometheus needs a separate [exporter](http
 - [ ] Set `noAck: false` and `persistent: true`, and acknowledge a message only after it has been processed.
 - [ ] Give every queue a dead-letter exchange.
 - [ ] For events that must not be lost, set `dead-letter-strategy: at-least-once` and `overflow: reject-publish`.
-- [ ] Publish events through a transactional outbox, and have consumers ignore an `eventId` they have already processed.
+- [x] Publish events through a transactional outbox, and have consumers ignore an `eventId` they have already processed.
 - [ ] Define how many times, and how far apart, a message is retried before it is dead-lettered. The NestJS `nackOnInternalError` option does not retry: it rejects without requeueing.
 - [ ] Configure Prometheus to scrape RabbitMQ on port `15692`.

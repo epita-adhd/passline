@@ -7,22 +7,16 @@ import {
   EventType,
   eventEnvelopeSchema,
 } from '@epita-adhd/contracts';
-import { Inject, Injectable, Logger } from '@nestjs/common';
-import { ClientProxy } from '@nestjs/microservices';
+import { Injectable, Logger } from '@nestjs/common';
+import { Outbox } from '@nestjs/outbox';
 import { ClsService } from 'nestjs-cls';
-import { lastValueFrom } from 'rxjs';
+import type { EntityManager } from 'typeorm';
 import { z } from 'zod';
-import { EVENTS_CLIENT } from './tokens';
 
-/** What the caller gives to `publish`. The rest of the envelope is filled in. */
 export interface PublishEventInput<Payload = unknown> {
-  /** What happened, e.g. `EVENT_TYPES.PAYMENT_SUCCEEDED`. Also the routing key. */
   type: EventType;
-  /** The data of the event. */
   payload: Payload;
-  /** The service that publishes, e.g. `'booking'`. */
   producer: EventProducer;
-  /** Version of the payload's shape. Defaults to 1. */
   version?: number;
   /** `eventId` of the event being handled when this one is published. Leave out if a user request led to it. */
   causationId?: string | null;
@@ -31,33 +25,37 @@ export interface PublishEventInput<Payload = unknown> {
 }
 
 /**
- * The way for a service to publish an event. Add it to the providers of a module
- * that imports `EventsClientModule.register()`.
+ * How a service publishes an event. Provided by `EventOutboxModule.register()`.
  *
  * It builds the envelope (event ID, date, producer, correlation ID), validates it
- * with `eventEnvelopeSchema`, then sends it to the `passline.events` exchange
- * with the event type as routing key. Nothing is sent if the envelope is invalid:
- * the `ZodError` is thrown instead.
- *
- * Pass the schema of the payload to check it too.
+ * with `eventEnvelopeSchema`, and saves it in the outbox table, in the transaction
+ * you pass. Nothing goes to RabbitMQ here: the relay sends it after the commit, and
+ * the event never existed if the transaction rolls back. An invalid envelope throws
+ * a `ZodError` and saves nothing. Pass a schema as the last argument to check the
+ * payload too.
  *
  * @example
- * await this.events.publish(
- *   { type: EVENT_TYPES.ORDER_CREATED, producer: 'booking', payload: { orderId } },
- *   z.object({ orderId: z.uuid() }),
- * );
+ * await this.dataSource.transaction(async (manager) => {
+ *   await manager.insert(OrderEntity, order);
+ *   await this.events.publish(
+ *     manager,
+ *     { type: EVENT_TYPES.ORDER_CREATED, producer: 'booking', payload: { orderId } },
+ *     z.object({ orderId: z.uuid() }),
+ *   );
+ * });
  */
 @Injectable()
 export class EventPublisher {
   private readonly logger = new Logger(EventPublisher.name);
 
   constructor(
-    @Inject(EVENTS_CLIENT) private readonly client: ClientProxy,
+    private readonly outbox: Outbox<EntityManager>,
     private readonly cls: ClsService
   ) {}
 
-  /** Resolves once the message is handed to the broker. Returns the event that was sent. */
+  /** Resolves once the event is saved in the transaction, not once it is sent. Await it before the commit. */
   async publish<Payload = unknown>(
+    manager: EntityManager,
     input: PublishEventInput<Payload>,
     payloadSchema?: z.ZodType<Payload>
   ): Promise<EventEnvelope<Payload>> {
@@ -65,10 +63,10 @@ export class EventPublisher {
     const schema = eventEnvelopeSchema(payloadSchema ?? z.unknown());
     const event = schema.parse(envelope) as EventEnvelope<Payload>;
 
-    // `emit` does nothing until it's subscribed to, `lastValueFrom` does that
-    await lastValueFrom(this.client.emit(event.type, event));
+    // Same ID for the outbox message and the event, so a consumer can spot a redelivery
+    await this.outbox.add(manager, { id: event.eventId, topic: event.type, payload: event });
 
-    this.logger.log(`[${event.correlationId}] published ${event.type} (${event.eventId})`);
+    this.logger.log(`[${event.correlationId}] saved ${event.type} (${event.eventId})`);
     return event;
   }
 
@@ -79,7 +77,6 @@ export class EventPublisher {
       version: input.version ?? 1,
       occurredAt: new Date().toISOString(),
       producer: input.producer,
-      // Outside a request (e.g. a scheduled job) there is none, so it starts a new action
       correlationId:
         input.correlationId ??
         this.cls.get<CorrelationId | undefined>(CORRELATION_ID_KEY) ??

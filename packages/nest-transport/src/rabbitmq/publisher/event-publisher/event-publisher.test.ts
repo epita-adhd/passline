@@ -1,8 +1,8 @@
 import 'reflect-metadata';
 import { CORRELATION_ID_KEY, EVENT_TYPES } from '@epita-adhd/contracts';
-import { ClientProxy } from '@nestjs/microservices';
+import { Outbox } from '@nestjs/outbox';
 import { ClsService } from 'nestjs-cls';
-import { defer, of, throwError } from 'rxjs';
+import { EntityManager } from 'typeorm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { EventPublisher } from './event-publisher.service';
@@ -10,38 +10,40 @@ import { EventPublisher } from './event-publisher.service';
 const CORRELATION_ID = '3b241101-e2bb-4255-8caf-4136c566a962';
 const ORDER_ID = '0f4a2a0e-6f6a-4a38-9d5e-2f3b9d1f6c11';
 
-let emit: ReturnType<typeof vi.fn>;
-let subscribed: boolean;
+/** The transaction of the caller. The outbox must write through it, never anywhere else. */
+const manager = { name: 'the open transaction' } as unknown as EntityManager;
+
+let add: ReturnType<typeof vi.fn>;
 let requestCorrelationId: string | undefined;
 let publisher: EventPublisher;
 
 beforeEach(() => {
-  subscribed = false;
   requestCorrelationId = CORRELATION_ID;
-  // Like the real `emit`: cold, so it only counts as sent once subscribed to
-  emit = vi.fn(() =>
-    defer(() => {
-      subscribed = true;
-      return of(undefined);
-    })
-  );
-  const client = { emit } as unknown as ClientProxy;
+  add = vi.fn(async () => undefined);
+  const outbox = { add } as unknown as Outbox<EntityManager>;
   const cls = {
     get: (key: string) => (key === CORRELATION_ID_KEY ? requestCorrelationId : undefined),
   } as unknown as ClsService;
 
-  publisher = new EventPublisher(client, cls);
+  publisher = new EventPublisher(outbox, cls);
 });
 
 describe('EventPublisher', () => {
-  it('sends a complete envelope, with the event type as routing key', async () => {
-    const event = await publisher.publish({
+  it('saves the event in the outbox, in the given transaction', async () => {
+    const event = await publisher.publish(manager, {
       type: EVENT_TYPES.ORDER_CREATED,
       producer: 'booking',
       payload: { orderId: ORDER_ID },
     });
 
-    expect(emit).toHaveBeenCalledWith('order.created', event);
+    expect(add).toHaveBeenCalledTimes(1);
+    expect(add).toHaveBeenCalledWith(manager, {
+      // The outbox message ID is the event ID: consumers deduplicate on it
+      id: event.eventId,
+      // The event type is the routing key
+      topic: 'order.created',
+      payload: event,
+    });
     expect(event).toMatchObject({
       type: 'order.created',
       version: 1,
@@ -54,15 +56,12 @@ describe('EventPublisher', () => {
     expect(new Date(event.occurredAt).toISOString()).toBe(event.occurredAt);
   });
 
-  it('actually sends: waits for the observable', async () => {
-    await publisher.publish({ type: EVENT_TYPES.ORDER_CREATED, producer: 'booking', payload: {} });
-
-    expect(subscribed).toBe(true);
-  });
-
   it('gives each event its own ID', async () => {
     const input = { type: EVENT_TYPES.ORDER_CREATED, producer: 'booking' as const, payload: {} };
-    const [a, b] = [await publisher.publish(input), await publisher.publish(input)];
+    const [a, b] = [
+      await publisher.publish(manager, input),
+      await publisher.publish(manager, input),
+    ];
 
     expect(a.eventId).not.toBe(b.eventId);
   });
@@ -71,7 +70,7 @@ describe('EventPublisher', () => {
     const causationId = '8a1d7b1e-3f0c-4c53-8d44-6a8f3b2e9a10';
     const correlationId = '5c0e0f7e-0a8f-4b8e-9a43-0d3c8f6b2f11';
 
-    const event = await publisher.publish({
+    const event = await publisher.publish(manager, {
       type: EVENT_TYPES.ORDER_CONFIRMED,
       producer: 'booking',
       payload: {},
@@ -86,7 +85,7 @@ describe('EventPublisher', () => {
   it('starts a new correlation ID outside a request', async () => {
     requestCorrelationId = undefined;
 
-    const event = await publisher.publish({
+    const event = await publisher.publish(manager, {
       type: EVENT_TYPES.ORDER_EXPIRED,
       producer: 'booking',
       payload: {},
@@ -101,12 +100,14 @@ describe('EventPublisher', () => {
 
     await expect(
       publisher.publish(
+        manager,
         { type: EVENT_TYPES.ORDER_CREATED, producer: 'booking', payload: { orderId: ORDER_ID } },
         schema
       )
     ).resolves.toBeDefined();
     await expect(
       publisher.publish(
+        manager,
         { type: EVENT_TYPES.ORDER_CREATED, producer: 'booking', payload: { orderId: 'nope' } },
         schema
       )
@@ -115,16 +116,24 @@ describe('EventPublisher', () => {
 
   it('rejects an unknown producer', async () => {
     await expect(
-      publisher.publish({ type: EVENT_TYPES.ORDER_CREATED, producer: 'nope' as never, payload: {} })
+      publisher.publish(manager, {
+        type: EVENT_TYPES.ORDER_CREATED,
+        producer: 'nope' as never,
+        payload: {},
+      })
     ).rejects.toBeInstanceOf(z.ZodError);
   });
 
-  it('sends nothing when the envelope is invalid', async () => {
+  it('saves nothing when the envelope is invalid', async () => {
     await expect(
-      publisher.publish({ type: 'not.an.event' as never, producer: 'booking', payload: {} })
+      publisher.publish(manager, {
+        type: 'not.an.event' as never,
+        producer: 'booking',
+        payload: {},
+      })
     ).rejects.toBeInstanceOf(z.ZodError);
     await expect(
-      publisher.publish({
+      publisher.publish(manager, {
         type: EVENT_TYPES.ORDER_CREATED,
         producer: 'booking',
         payload: {},
@@ -132,7 +141,7 @@ describe('EventPublisher', () => {
       })
     ).rejects.toBeInstanceOf(z.ZodError);
     await expect(
-      publisher.publish({
+      publisher.publish(manager, {
         type: EVENT_TYPES.ORDER_CREATED,
         producer: 'booking',
         payload: {},
@@ -140,14 +149,18 @@ describe('EventPublisher', () => {
       })
     ).rejects.toBeInstanceOf(z.ZodError);
 
-    expect(emit).not.toHaveBeenCalled();
+    expect(add).not.toHaveBeenCalled();
   });
 
-  it('lets a broker failure reach the caller', async () => {
-    emit.mockReturnValue(throwError(() => new Error('broker down')));
+  it('lets an outbox failure reach the caller, so their transaction rolls back', async () => {
+    add.mockRejectedValue(new Error('connection terminated'));
 
     await expect(
-      publisher.publish({ type: EVENT_TYPES.ORDER_CREATED, producer: 'booking', payload: {} })
-    ).rejects.toThrow('broker down');
+      publisher.publish(manager, {
+        type: EVENT_TYPES.ORDER_CREATED,
+        producer: 'booking',
+        payload: {},
+      })
+    ).rejects.toThrow('connection terminated');
   });
 });
