@@ -61,7 +61,7 @@ npm run build -w frontend                      # tsc -b && vite build
 
 Backend tests use `node --experimental-vm-modules` through the `npm test` script. Don't call `jest` directly.
 
-CI (`.github/workflows/ci.yaml`) runs secretlint, yamllint, frontend ESLint, backend oxlint, then package build, typecheck and tests. It does not build or test the backend and frontend apps.
+CI (`.github/workflows/ci.yaml`) runs secretlint, yamllint, frontend ESLint, backend oxlint, then package build, typecheck and tests. It builds every backend app (the list comes from `nest-cli.json`) and runs the backend tests, builds the frontend (`tsc -b && vite build`), and builds every Docker image without pushing.
 
 ## Conventions enforced by hooks
 

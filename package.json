@@ -23,6 +23,7 @@
     "format": "prettier --write .",
     "lint:backend": "npx --workspace=backend oxlint --type-aware -c .oxlintrc.json",
     "lint:frontend": "eslint --config frontend/eslint.config.js --quiet frontend/",
+    "lint:yaml": "yamllint $(git ls-files \"*.yml\" \"*.yaml\")",
     "prepare": "husky",
     "release": "npm run build:packages && changeset publish",
     "secretlint": "secretlint \"**/*\"",
