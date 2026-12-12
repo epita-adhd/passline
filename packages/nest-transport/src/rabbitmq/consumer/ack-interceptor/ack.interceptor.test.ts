@@ -5,8 +5,7 @@ import { Observable, defer, lastValueFrom, of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AckInterceptor } from './ack.interceptor';
 
-const message = { content: Buffer.from('{}') };
-
+let message: { content: Buffer };
 let channel: { ack: ReturnType<typeof vi.fn>; nack: ReturnType<typeof vi.fn> };
 let interceptor: AckInterceptor;
 
@@ -25,6 +24,8 @@ function handlerReturning(result: Observable<unknown>): CallHandler {
 }
 
 beforeEach(() => {
+  // A new object per test: each delivery from RabbitMQ is its own message
+  message = { content: Buffer.from('{}') };
   channel = { ack: vi.fn(), nack: vi.fn() };
   interceptor = new AckInterceptor();
 });
@@ -99,5 +100,18 @@ describe('AckInterceptor', () => {
 
     expect(result).toBe('response');
     expect(channel.ack).not.toHaveBeenCalled();
+  });
+
+  it('settles a message once when the interceptor is applied twice (global and on the handler)', async () => {
+    const context = rmqExecutionContext();
+    const handler = handlerReturning(of('done'));
+    const outer = interceptor.intercept(context, {
+      handle: () => interceptor.intercept(context, handler),
+    });
+
+    await lastValueFrom(outer);
+
+    expect(channel.ack).toHaveBeenCalledTimes(1);
+    expect(channel.nack).not.toHaveBeenCalled();
   });
 });

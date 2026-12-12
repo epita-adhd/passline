@@ -1,20 +1,19 @@
+import { EventProducer } from '@epita-adhd/contracts';
 import { RmqOptions, Transport } from '@nestjs/microservices';
-import { deadLetterExchangeName, EVENTS_EXCHANGE, rabbitMqConnection } from '../config';
+import { deadLetterExchangeName, eventsExchangeOptions } from '../broker';
 
 /**
  * RabbitMQ settings of a service that receives events. `queue` is the service
  * name, so all its replicas share one queue.
  *
  * @example
- * await setupDeadLetterQueue('booking');
  * app.connectMicroservice(rabbitMqOptions('booking'));
- * await app.startAllMicroservices();
  */
-export function rabbitMqOptions(queue: string): RmqOptions {
+export function rabbitMqOptions(queue: EventProducer): RmqOptions {
   return {
     transport: Transport.RMQ,
     options: {
-      urls: [rabbitMqConnection()],
+      ...eventsExchangeOptions(),
       queue,
       queueOptions: {
         durable: true,
@@ -27,9 +26,6 @@ export function rabbitMqOptions(queue: string): RmqOptions {
       },
       noAck: false,
       nackOnInternalError: true,
-      exchange: EVENTS_EXCHANGE,
-      exchangeType: 'topic',
-      wildcards: true,
     },
   };
 }

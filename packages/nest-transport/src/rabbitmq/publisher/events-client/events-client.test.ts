@@ -5,6 +5,7 @@ import { Test } from '@nestjs/testing';
 import { ClsModule } from 'nestjs-cls';
 import { describe, expect, it } from 'vitest';
 import { EventsClientModule } from './events-client.module';
+import { rabbitMqOptions } from '../../consumer/consumer.options';
 import { rabbitMqClientOptions } from './events-client.options';
 import { EVENTS_CLIENT } from './tokens';
 
@@ -43,5 +44,22 @@ describe('EventsClientModule', () => {
 
     expect(options).not.toHaveProperty('queue');
     expect(options).not.toHaveProperty('noAck');
+  });
+
+  it('declares the exchange exactly as the consumers do, or RabbitMQ refuses the second one', () => {
+    const publisher = rabbitMqClientOptions().options;
+    const consumer = rabbitMqOptions('booking').options;
+
+    expect(publisher).toMatchObject({
+      exchange: consumer?.exchange,
+      exchangeType: consumer?.exchangeType,
+      exchangeArguments: consumer?.exchangeArguments,
+    });
+  });
+
+  it('sends the events nobody is listening for yet to the unroutable exchange', () => {
+    expect(rabbitMqClientOptions().options).toMatchObject({
+      exchangeArguments: { 'alternate-exchange': 'passline.events.unroutable' },
+    });
   });
 });

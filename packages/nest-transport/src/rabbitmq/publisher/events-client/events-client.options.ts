@@ -1,5 +1,5 @@
 import { RmqOptions, Transport } from '@nestjs/microservices';
-import { EVENTS_EXCHANGE, rabbitMqConnection } from '../../config';
+import { eventsExchangeOptions } from '../../broker';
 
 /**
  * RabbitMQ settings of the client that publishes events, used by `EventsClientModule`.
@@ -9,14 +9,8 @@ export function rabbitMqClientOptions(): RmqOptions {
   return {
     transport: Transport.RMQ,
     options: {
-      urls: [rabbitMqConnection()],
-      exchange: EVENTS_EXCHANGE,
-      exchangeType: 'topic',
-      // Routing key is the event type
-      wildcards: true,
-      // Nest sends non-persistent messages by default, which a broker restart loses
+      ...eventsExchangeOptions(),
       persistent: true,
-      // Leave `noAck` alone: the client's reply queue needs the default
     },
   };
 }

@@ -81,10 +81,12 @@ NATS reports its metrics as JSON, so Prometheus needs a separate [exporter](http
 ## Action items
 
 - [x] Add RabbitMQ to `docker-compose.yml`. Publish no broker port: the only published port is the management UI, bound to `127.0.0.1:15672`.
-- [x] Use one topic exchange for events and one durable [quorum queue](https://www.rabbitmq.com/docs/quorum-queues) per service. Every service gets its queue (and dead-letter queue) when it starts, even before it handles any event, so adding a handler later needs no change on the broker. Replicas of a service share its queue.
-- [x] Set `noAck: false` and `persistent: true`, and acknowledge a message only after it has been processed.
+- [x] Use one topic exchange for events and one durable [quorum queue](https://www.rabbitmq.com/docs/quorum-queues) per service. Every service creates its queue (and dead-letter queue) when it starts, even before it handles any event. The queue is bound to the events its handlers listen for as the service starts, so adding a handler needs no manual change on the broker. Replicas of a service share its queue.
+- [x] Keep an event that no queue is bound for. The events exchange is declared with an [alternate exchange](https://www.rabbitmq.com/docs/ae), `passline.events.unroutable`, and every service creates the queue behind it. Without this, an event published before its consumer has started is dropped, and the publisher still gets a confirm, so the outbox marks it as sent. Events that land there are replayed by hand.
+- [x] Set `noAck: false` and `persistent: true`, and acknowledge a message only after it has been processed. `startEventConsumer` applies `AckInterceptor` to every handler, so a handler cannot forget to.
 - [x] Give every queue a dead-letter exchange.
-- [x] On every queue, set `dead-letter-strategy: at-least-once` and `overflow: reject-publish`, so a rejected message is not lost and a full queue refuses new ones instead of dropping the oldest.
-- [x] Publish events through a transactional outbox, and have consumers ignore an `eventId` they have already processed.
+- [x] On every service queue (not on the dead-letter queues, which have no dead-letter exchange of their own), set `dead-letter-strategy: at-least-once`, so a rejected message is not lost while it moves to the dead-letter queue.
+- [x] Publish events through a transactional outbox, and have consumers ignore an `eventId` they have already processed. The relay retries a failed publish 20 times over about an hour, then keeps the event in the outbox dead letters until someone requeues it. Inbox records older than 30 days are pruned each night, so a dead-lettered message must be requeued within 30 days, or it is handled again.
+- [ ] Set a maximum length on the queues. `overflow: reject-publish` is set, but it only does something once a limit exists: a full queue would then refuse new messages instead of dropping the oldest ones.
 - [ ] Define how many times, and how far apart, a message is retried before it is dead-lettered. The NestJS `nackOnInternalError` option does not retry: it rejects without requeueing.
 - [ ] Configure Prometheus to scrape RabbitMQ on port `15692`.
