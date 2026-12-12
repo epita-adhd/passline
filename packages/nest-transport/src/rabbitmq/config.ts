@@ -1,7 +1,9 @@
+const DEFAULT_RABBITMQ_PORT = 5672;
+
 export function rabbitMqConnection() {
   return {
     hostname: process.env.RABBITMQ_HOST,
-    port: 5672,
+    port: Number(process.env.RABBITMQ_PORT) || DEFAULT_RABBITMQ_PORT,
     username: process.env.RABBITMQ_USER,
     password: process.env.RABBITMQ_PASSWORD,
   };

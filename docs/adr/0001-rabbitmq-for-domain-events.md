@@ -80,11 +80,11 @@ NATS reports its metrics as JSON, so Prometheus needs a separate [exporter](http
 
 ## Action items
 
-- [ ] Add RabbitMQ to `docker-compose.yml` without publishing a port.
-- [ ] Use one topic exchange for events and one durable [quorum queue](https://www.rabbitmq.com/docs/quorum-queues) per consuming service. Replicas of a service share its queue.
-- [ ] Set `noAck: false` and `persistent: true`, and acknowledge a message only after it has been processed.
-- [ ] Give every queue a dead-letter exchange.
-- [ ] For events that must not be lost, set `dead-letter-strategy: at-least-once` and `overflow: reject-publish`.
+- [x] Add RabbitMQ to `docker-compose.yml`. Publish no broker port: the only published port is the management UI, bound to `127.0.0.1:15672`.
+- [x] Use one topic exchange for events and one durable [quorum queue](https://www.rabbitmq.com/docs/quorum-queues) per service. Every service gets its queue (and dead-letter queue) when it starts, even before it handles any event, so adding a handler later needs no change on the broker. Replicas of a service share its queue.
+- [x] Set `noAck: false` and `persistent: true`, and acknowledge a message only after it has been processed.
+- [x] Give every queue a dead-letter exchange.
+- [x] On every queue, set `dead-letter-strategy: at-least-once` and `overflow: reject-publish`, so a rejected message is not lost and a full queue refuses new ones instead of dropping the oldest.
 - [x] Publish events through a transactional outbox, and have consumers ignore an `eventId` they have already processed.
 - [ ] Define how many times, and how far apart, a message is retried before it is dead-lettered. The NestJS `nackOnInternalError` option does not retry: it rejects without requeueing.
 - [ ] Configure Prometheus to scrape RabbitMQ on port `15692`.
