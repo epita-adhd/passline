@@ -15,7 +15,7 @@ jobs:
   ci:
     uses: ./.github/workflows/ci.yaml
 
-  backend:
+  images:
     name: 🐳 ${{ matrix.app }}
     needs: ci
     runs-on: ubuntu-latest
@@ -25,7 +25,15 @@ jobs:
       packages: write
     strategy:
       matrix:
-        app: [gateway, identity, catalog, booking, payments, ticketing, notifications]
+        include:
+          - { app: gateway, file: backend/Dockerfile }
+          - { app: identity, file: backend/Dockerfile }
+          - { app: catalog, file: backend/Dockerfile }
+          - { app: booking, file: backend/Dockerfile }
+          - { app: payments, file: backend/Dockerfile }
+          - { app: ticketing, file: backend/Dockerfile }
+          - { app: notifications, file: backend/Dockerfile }
+          - { app: frontend, file: frontend/Dockerfile }
     steps:
       - uses: actions/checkout@v7
 
@@ -40,7 +48,7 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: .
-          file: backend/Dockerfile
+          file: ${{ matrix.file }}
           build-args: APP_NAME=${{ matrix.app }}
           push: true
           tags: |
@@ -48,30 +56,3 @@ jobs:
             ghcr.io/${{ github.repository }}-${{ matrix.app }}:latest
           cache-from: type=gha,scope=${{ matrix.app }}
           cache-to: type=gha,mode=max,scope=${{ matrix.app }}
-
-  frontend:
-    name: 🖥️ Frontend
-    needs: ci
-    runs-on: ubuntu-latest
-    environment: production
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: '.nvmrc'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build packages
-        run: npm run build:packages
-
-      - name: Build frontend
-        run: npm run build -w frontend
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: frontend
-          path: frontend/dist

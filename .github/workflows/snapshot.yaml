@@ -1,11 +1,13 @@
 name: Snapshot
 
 on:
+  push:
+    branches: [dev]
+    paths: ['packages/**', '.changeset/**']
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
   packages: write
 
 jobs:
@@ -25,9 +27,9 @@ jobs:
           scope: '@epita-adhd'
 
       - run: npm ci
-      - run: npx changeset version --snapshot canary
+      - run: npx changeset version --snapshot dev
       - run: npm run build:packages
 
-      - run: npx changeset publish --tag canary --no-git-tag
+      - run: npx changeset publish --tag dev --no-git-tag
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

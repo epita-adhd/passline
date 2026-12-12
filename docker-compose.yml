@@ -1,6 +1,7 @@
 services:
   nginx:
     image: nginx:1.30.8
+    restart: unless-stopped
     ports:
       - 80:80
     volumes:
@@ -8,9 +9,11 @@ services:
     depends_on:
       - gateway-1
       - gateway-2
+      - frontend
 
   gateway-1:
-    image: passline-gateway
+    image: ghcr.io/epita-adhd/passline-gateway:${IMAGE_TAG:-latest}
+    restart: unless-stopped
     build:
       context: .
       dockerfile: ./backend/Dockerfile
@@ -21,11 +24,14 @@ services:
 
   # Same image as gateway-1 (built once there); only the environment differs
   gateway-2:
-    image: passline-gateway
+    image: ghcr.io/epita-adhd/passline-gateway:${IMAGE_TAG:-latest}
+    restart: unless-stopped
     environment:
       INSTANCE_ID: 2
 
   identity:
+    image: ghcr.io/epita-adhd/passline-identity:${IMAGE_TAG:-latest}
+    restart: unless-stopped
     build:
       context: .
       dockerfile: ./backend/Dockerfile
@@ -38,16 +44,27 @@ services:
       POSTGRES_PASSWORD: ${IDENTITY_POSTGRES_PASSWORD}
       POSTGRES_DB: ${IDENTITY_POSTGRES_DB}
     depends_on:
-      - identity-db
+      identity-db:
+        condition: service_healthy
 
   identity-db:
-    image: postgres:13.2-alpine
+    image: postgres:17-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${IDENTITY_POSTGRES_USER}
       POSTGRES_PASSWORD: ${IDENTITY_POSTGRES_PASSWORD}
       POSTGRES_DB: ${IDENTITY_POSTGRES_DB}
+    volumes:
+      - identity-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   catalog:
+    image: ghcr.io/epita-adhd/passline-catalog:${IMAGE_TAG:-latest}
+    restart: unless-stopped
     build:
       context: .
       dockerfile: ./backend/Dockerfile
@@ -60,16 +77,27 @@ services:
       POSTGRES_PASSWORD: ${CATALOG_POSTGRES_PASSWORD}
       POSTGRES_DB: ${CATALOG_POSTGRES_DB}
     depends_on:
-      - catalog-db
+      catalog-db:
+        condition: service_healthy
 
   catalog-db:
-    image: postgres:13.2-alpine
+    image: postgres:17-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${CATALOG_POSTGRES_USER}
       POSTGRES_PASSWORD: ${CATALOG_POSTGRES_PASSWORD}
       POSTGRES_DB: ${CATALOG_POSTGRES_DB}
+    volumes:
+      - catalog-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   booking:
+    image: ghcr.io/epita-adhd/passline-booking:${IMAGE_TAG:-latest}
+    restart: unless-stopped
     build:
       context: .
       dockerfile: ./backend/Dockerfile
@@ -82,16 +110,27 @@ services:
       POSTGRES_PASSWORD: ${BOOKING_POSTGRES_PASSWORD}
       POSTGRES_DB: ${BOOKING_POSTGRES_DB}
     depends_on:
-      - booking-db
+      booking-db:
+        condition: service_healthy
 
   booking-db:
-    image: postgres:13.2-alpine
+    image: postgres:17-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${BOOKING_POSTGRES_USER}
       POSTGRES_PASSWORD: ${BOOKING_POSTGRES_PASSWORD}
       POSTGRES_DB: ${BOOKING_POSTGRES_DB}
+    volumes:
+      - booking-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   payments:
+    image: ghcr.io/epita-adhd/passline-payments:${IMAGE_TAG:-latest}
+    restart: unless-stopped
     build:
       context: .
       dockerfile: ./backend/Dockerfile
@@ -104,16 +143,27 @@ services:
       POSTGRES_PASSWORD: ${PAYMENTS_POSTGRES_PASSWORD}
       POSTGRES_DB: ${PAYMENTS_POSTGRES_DB}
     depends_on:
-      - payments-db
+      payments-db:
+        condition: service_healthy
 
   payments-db:
-    image: postgres:13.2-alpine
+    image: postgres:17-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${PAYMENTS_POSTGRES_USER}
       POSTGRES_PASSWORD: ${PAYMENTS_POSTGRES_PASSWORD}
       POSTGRES_DB: ${PAYMENTS_POSTGRES_DB}
+    volumes:
+      - payments-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   ticketing:
+    image: ghcr.io/epita-adhd/passline-ticketing:${IMAGE_TAG:-latest}
+    restart: unless-stopped
     build:
       context: .
       dockerfile: ./backend/Dockerfile
@@ -126,16 +176,27 @@ services:
       POSTGRES_PASSWORD: ${TICKETING_POSTGRES_PASSWORD}
       POSTGRES_DB: ${TICKETING_POSTGRES_DB}
     depends_on:
-      - ticketing-db
+      ticketing-db:
+        condition: service_healthy
 
   ticketing-db:
-    image: postgres:13.2-alpine
+    image: postgres:17-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${TICKETING_POSTGRES_USER}
       POSTGRES_PASSWORD: ${TICKETING_POSTGRES_PASSWORD}
       POSTGRES_DB: ${TICKETING_POSTGRES_DB}
+    volumes:
+      - ticketing-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   notifications:
+    image: ghcr.io/epita-adhd/passline-notifications:${IMAGE_TAG:-latest}
+    restart: unless-stopped
     build:
       context: .
       dockerfile: ./backend/Dockerfile
@@ -148,18 +209,35 @@ services:
       POSTGRES_PASSWORD: ${NOTIFICATIONS_POSTGRES_PASSWORD}
       POSTGRES_DB: ${NOTIFICATIONS_POSTGRES_DB}
     depends_on:
-      - notifications-db
+      notifications-db:
+        condition: service_healthy
 
   notifications-db:
-    image: postgres:13.2-alpine
+    image: postgres:17-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${NOTIFICATIONS_POSTGRES_USER}
       POSTGRES_PASSWORD: ${NOTIFICATIONS_POSTGRES_PASSWORD}
       POSTGRES_DB: ${NOTIFICATIONS_POSTGRES_DB}
+    volumes:
+      - notifications-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   frontend:
+    image: ghcr.io/epita-adhd/passline-frontend:${IMAGE_TAG:-latest}
+    restart: unless-stopped
     build:
       context: .
       dockerfile: ./frontend/Dockerfile
-    ports:
-      - 5173:80
+
+volumes:
+  identity-data:
+  catalog-data:
+  booking-data:
+  payments-data:
+  ticketing-data:
+  notifications-data:

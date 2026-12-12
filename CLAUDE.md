@@ -25,14 +25,14 @@ Planned but not yet present: RabbitMQ or NATS broker, Redis, ELK, Prometheus/Gra
 Run from the repo root unless noted.
 
 ```bash
-# Run everything (nginx :80 -> gateways, frontend :5173); needs .env (copy .env.example, set the DB passwords)
+# Run everything (nginx :80: / -> frontend, /api/ -> gateways); needs .env (copy .env.example, set the DB passwords)
 docker compose up --build
 docker compose up --build identity             # rebuild and restart one service (and its db dependency)
 docker compose logs -f gateway-1 identity      # follow logs
 docker compose ps                              # which services are up
 docker compose exec identity <cmd>             # run a command in a service (e.g. TypeORM migration CLI)
 docker compose down                            # add -v to also drop the Postgres data
-curl localhost/status                          # through nginx: gateway reports which services are ready
+curl localhost/api/status                      # through nginx: gateway reports which services are ready
 
 # Shared packages (build before the backend or frontend can consume them)
 npm run build:packages
@@ -67,7 +67,7 @@ CI (`.github/workflows/ci.yaml`) runs secretlint, yamllint, frontend ESLint, bac
 
 - **Never commit or push on your own.** Leave changes in the working tree and let the user decide when to commit. Only run `git commit` or `git push` when explicitly asked, and then use a plain Conventional Commit message with no `Co-Authored-By` trailer.
 - Husky `commit-msg` runs commitlint with Conventional Commits (`feat`, `fix`, `chore`, `refactor`, and so on). Husky `pre-commit` blocks any `.env*` file other than `.env.example`, then runs lint-staged (secretlint, eslint or oxlint, prettier). Prettier config is in `.prettierrc.json`. YAML is also run through yamllint.
-- Any change to `packages/*` needs a changeset (`npx changeset`). Never edit package `version` or `CHANGELOG.md` by hand, and never run `npm run release` locally. Only GitHub Actions publishes (it opens a `chore: version packages` PR on `main`). Tests, CI and docs changes need no changeset.
+- Any change to `packages/*` needs a changeset (`npx changeset`). Never edit package `version` or `CHANGELOG.md` by hand, and never run `npm run release` locally. Only GitHub Actions publishes (it opens a `chore: version packages` PR on `main`). Pushes to `dev` that touch `packages/` or `.changeset/` publish prerelease versions under the `dev` tag (`npm i @epita-adhd/contracts@dev`), so packages can be tried without merging to `main`. Tests, CI and docs changes need no changeset.
 - Packages are built with tsup to ESM, CJS and `.d.ts` (`exports` map in each `package.json`). Declare `@nestjs/*`, `reflect-metadata`, `rxjs` and `react` as `peerDependencies`, never as `dependencies`. Otherwise the consumer ends up with two copies of Nest and DI breaks.
 - `backend/AGENTS.md` says the installed NestJS is v12, which is newer than most training data. It points to https://docs.nestjs.com/llms.txt and to the first-party Nest packages (`@nestjs/outbox`, `@nestjs/idempotency`, `@nestjs/resilience`, `@nestjs/throttler`, and others). Check those before adding a library or writing your own. Zod works through `StandardSchemaValidationPipe`.
 
