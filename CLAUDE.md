@@ -14,7 +14,7 @@ npm workspaces monorepo (Node 22): `frontend`, `backend`, `packages/*`. Install 
 
 - `backend/` is a single Nest CLI monorepo (`nest-cli.json`, `monorepo: true`) with 7 apps in `backend/apps/`: `gateway`, `identity`, `catalog`, `booking`, `payments`, `ticketing`, `notifications`. Each app deploys as its own container and (except the gateway) owns its own Postgres database.
 - `packages/*` are the shared packages, published to GitHub Packages. The npm scope is `@epita-adhd/*` (not `@passline/*` as the course brief says): `contracts` (the correlation ID definition and the error response type today, one folder per topic in `src/`; DTOs, event types, more zod schemas and error codes are planned), `nest-observability` (health, correlation ID middleware and error filter; pino logger and Prometheus are planned), `nest-transport` (HTTP calls between services; event messaging over RabbitMQ or NATS, not yet chosen, will go here), `nest-auth` (guards and decorators, planned), `api-client` (RTK Query base query, frontend only, planned).
-- `infra/nginx/default.conf` is the reverse proxy and the only public entry point. It load-balances across `gateway-1` and `gateway-2`.
+- `infra/nginx/default.conf` is the reverse proxy and the only public entry point. It load-balances across the 2 `gateway` replicas (`deploy.replicas` in `docker-compose.yml`).
 
 Planned but not yet present: RabbitMQ or NATS broker, Redis, ELK, Prometheus/Grafana, Verdaccio. The target architecture is: PWA, then nginx, then 2 gateway replicas (JWT check, Redis rate limits, correlation ID, 3 s timeout), then the domain services, which talk to each other through broker events (transactional outbox, saga in `booking`).
 
@@ -28,7 +28,7 @@ Run from the repo root unless noted.
 # Run everything (nginx :80 -> gateways, frontend :5173); needs .env (copy .env.example, set the DB passwords)
 docker compose up --build
 docker compose up --build identity             # rebuild and restart one service (and its db dependency)
-docker compose logs -f gateway-1 identity      # follow logs
+docker compose logs -f gateway identity      # follow logs
 docker compose ps                              # which services are up
 docker compose exec identity <cmd>             # run a command in a service (e.g. TypeORM migration CLI)
 docker compose down                            # add -v to also drop the Postgres data
@@ -74,7 +74,7 @@ CI (`.github/workflows/ci.yaml`) runs secretlint, yamllint, frontend ESLint, bac
 ## Backend architecture notes
 
 - **Bundling.** Nest builds with rspack (`backend/rspack.config.js`). All `node_modules` are externals and are loaded from the root `node_modules` at runtime. `@epita-adhd/*` workspace packages are bundled, so rebuild the packages (`npm run build:packages`) after changing one. Don't change the externals logic: mixing bundled and external copies of `@nestjs/core` breaks DI.
-- **Docker.** `backend/Dockerfile` is shared by every service via `--build-arg APP_NAME=<app>`, with the repo root as build context. It builds only `contracts`, `nest-auth`, `nest-observability` and `nest-transport`. If the backend starts depending on another package, update the list in the Dockerfile. `gateway-2` reuses the `passline-gateway` image that `gateway-1` builds.
+- **Docker.** `backend/Dockerfile` is shared by every service via `--build-arg APP_NAME=<app>`, with the repo root as build context. It builds only `contracts`, `nest-auth`, `nest-observability` and `nest-transport`. If the backend starts depending on another package, update the list in the Dockerfile. The gateway runs as 2 replicas of one service; nginx resolves the service name once at startup, so run `docker compose restart nginx` after replicas are recreated.
 - **Config.** All config comes from env vars. Each service reads `POSTGRES_HOST/PORT/USER/PASSWORD/DB` (compose maps them from the prefixed vars in `.env`, e.g. `IDENTITY_POSTGRES_HOST`). The gateway reaches services at `<NAME>_URL` and defaults to `http://<name>:3000` (`apps/gateway/src/status/services.ts`). `.env` is gitignored.
 - **Database.** TypeORM with Postgres, `synchronize: false` and `migrationsRun: true`. Schema changes are migrations only. Register each new migration class in that app's `src/migrations/index.ts`. `typeorm-cli.config.ts` documents the migration CLI commands, which run inside the container.
 - **Correlation ID and errors.** Every app imports `CorrelationModule` and `ErrorsModule`. The `X-Correlation-Id` header is reused if it is a UUID (otherwise generated), kept in `nestjs-cls`, returned in the response and included in every error body (RFC 9457 Problem Details). Health routes are exempt from the error filter.
