@@ -10,7 +10,7 @@ The repo is early scaffolding. The backend services are mostly Nest starters, `f
 
 ## Layout
 
-npm workspaces monorepo (Node 22): `frontend`, `backend`, `packages/*`. Install once from the root with `npm ci`; dependencies are hoisted to the root `node_modules`.
+npm workspaces monorepo (Node 24): `frontend`, `backend`, `packages/*`. Install once from the root with `npm ci`; dependencies are hoisted to the root `node_modules`.
 
 - `backend/` is a single Nest CLI monorepo (`nest-cli.json`, `monorepo: true`) with 7 apps in `backend/apps/`: `gateway`, `identity`, `catalog`, `booking`, `payments`, `ticketing`, `notifications`. Each app deploys as its own container and (except the gateway) owns its own Postgres database.
 - `packages/*` are the shared packages, published to GitHub Packages. The npm scope is `@epita-adhd/*` (not `@passline/*` as the course brief says): `contracts` (the correlation ID definition and the error response type today, one folder per topic in `src/`; DTOs, event types, more zod schemas and error codes are planned), `nest-observability` (health, correlation ID middleware and error filter; pino logger and Prometheus are planned), `nest-transport` (HTTP calls between services; event messaging over RabbitMQ or NATS, not yet chosen, will go here), `nest-auth` (guards and decorators, planned), `api-client` (RTK Query base query, frontend only, planned).
@@ -61,7 +61,7 @@ npm run build -w frontend                      # tsc -b && vite build
 
 Backend tests use `node --experimental-vm-modules` through the `npm test` script. Don't call `jest` directly.
 
-CI (`.github/workflows/ci.yaml`) runs secretlint, yamllint, frontend ESLint, backend oxlint, then package build, typecheck and tests. It builds every backend app (the list comes from `nest-cli.json`) and runs the backend tests, builds the frontend (`tsc -b && vite build`), and builds every Docker image without pushing.
+CI (`.github/workflows/ci.yaml`) runs secretlint, yamllint, frontend ESLint, backend oxlint, then package build, typecheck and tests. It builds every backend app (the list comes from `nest-cli.json`) and runs the backend tests, builds the frontend (`tsc -b && vite build`), and builds the gateway and frontend Docker images without pushing. `deploy.yaml` runs CI on pushes to `main`, then pushes all images to GHCR.
 
 ## Conventions enforced by hooks
 
