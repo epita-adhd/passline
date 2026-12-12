@@ -30,7 +30,7 @@ export function rabbitMqOptions(queue: string): RmqOptions {
           'x-overflow': 'reject-publish',
         },
       },
-      // A message is only removed once we confirm we processed it
+      // A message is only removed once we confirm we processed it: `AckInterceptor` does that
       noAck: false,
       // If a handler throws, reject its message
       nackOnInternalError: true,

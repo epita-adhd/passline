@@ -1,4 +1,4 @@
-export { rabbitMqOptions, setupDeadLetterQueue } from './consumer';
+export { AckInterceptor, rabbitMqOptions, setupDeadLetterQueue } from './consumer';
 export {
   EVENTS_CLIENT,
   EventPublisher,

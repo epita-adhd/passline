@@ -1,5 +1,6 @@
 export { ApiRequestModule, ApiRequestService } from './api-request';
 export {
+  AckInterceptor,
   EVENTS_CLIENT,
   EventPublisher,
   EventsClientModule,
