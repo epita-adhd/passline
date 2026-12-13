@@ -46,7 +46,7 @@ Event names, the envelope shape and the list of services live in `@epita-adhd/co
 
 ## Setting up a service
 
-`identity`, `catalog`, `booking`, `payments` and `ticketing` already follow this (`notifications` is not wired yet). Use it as a checklist.
+All six domain services (`identity`, `catalog`, `booking`, `payments`, `ticketing`, `notifications`) already follow this. Use it as a checklist for a new one.
 
 **1. Import the module** in the service's root module. It needs `TypeOrmModule.forRoot(...)` and `CorrelationModule` in the same module:
 
