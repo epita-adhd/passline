@@ -1,11 +1,5 @@
 # passline
 
-## API docs (Swagger)
-
-Run `docker compose up --build`, then open http://localhost/api/docs. Pick a service in the dropdown at the top right. New endpoints show up on their own.
-
-The docs only open through `localhost`. On the public site they answer 404.
-
 ## Developing the shared packages
 
 The backend and frontend use the packages from this repo (`"*"` in their `package.json`), never the published versions. You don't need to publish or merge anything to try a package change in the apps.
@@ -59,3 +53,7 @@ npx changeset status --since=main
 - Never run `npm run release` locally. Only GitHub Actions publishes.
 - After your PR is merged, a `chore: version packages` PR is opened. Merge it to publish.
 - No changeset needed for tests, CI or docs changes.
+
+## API docs (Swagger)
+
+Run `docker compose up --build`, then open http://localhost/api/docs.
