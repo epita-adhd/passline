@@ -131,7 +131,6 @@ jobs:
         with:
           context: .
           file: backend/Dockerfile
-          build-args: APP_NAME=gateway
           push: false
 
       - name: Build frontend image
