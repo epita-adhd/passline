@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource, type EntityManager } from 'typeorm';
 import { TenantContext } from '../context';
-import { TENANT_ROLE, TENANT_SETTING } from './tenant-rls';
+import { TENANT_ROLE, TENANT_SETTING } from './tenant.constants';
 
 /** The only way to reach tenant-scoped tables. */
 @Injectable()

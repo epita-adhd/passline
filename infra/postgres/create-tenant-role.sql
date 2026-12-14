@@ -1,7 +1,3 @@
--- Run by each service database when it starts with an empty data directory (docker-compose.yml
--- mounts it into /docker-entrypoint-initdb.d), against POSTGRES_DB as POSTGRES_USER. To apply it
--- to an existing database, run `docker compose down -v` once.
---
 -- passline_tenant is the role every tenant transaction switches to (@epita-adhd/nest-tenancy,
 -- ADR 0002). POSTGRES_USER is a superuser, and a superuser ignores row-level security, so the
 -- transaction gives that power up by running as this role. It has no login, and it only gets

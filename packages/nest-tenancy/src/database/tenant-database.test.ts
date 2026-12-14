@@ -22,7 +22,6 @@ import { TenantContext, TenantContextModule } from '../context';
 import { TenantDatabase } from './tenant-database.service';
 import { TenantDatabaseModule } from './tenant-database.module';
 import { TenantScopedEntity } from './tenant-scoped.entity';
-import { disableTenantRls, enableTenantRls } from './tenant-rls';
 
 const CREATE_TENANT_ROLE_SQL = readFileSync(
   resolve(__dirname, '../../../../infra/postgres/create-tenant-role.sql'),
@@ -40,21 +39,35 @@ class Note extends TenantScopedEntity {
   title!: string;
 }
 
-/** What a service's own migration looks like. */
+/**
+ * What a service's own migration looks like. It is plain SQL on purpose: a migration is a
+ * record of what the schema was, so it must not call code that can change later. This is
+ * the template of docs/multi-tenancy/migrations.md.
+ */
 class CreateNotes1700000000000 implements MigrationInterface {
   async up(queryRunner: QueryRunner) {
     await queryRunner.query(
       `CREATE TABLE notes (
          id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-         tenant_id uuid NOT NULL,
+         -- filled in from the active tenant when the code leaves it out
+         tenant_id uuid NOT NULL DEFAULT NULLIF(current_setting('app.tenant_id', true), '')::uuid,
          title text NOT NULL
        )`
     );
-    await enableTenantRls(queryRunner, 'notes');
+    await queryRunner.query(`CREATE INDEX notes_tenant_id_idx ON notes (tenant_id)`);
+    await queryRunner.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON notes TO passline_tenant`);
+    await queryRunner.query(`ALTER TABLE notes ENABLE ROW LEVEL SECURITY`);
+    // Without FORCE, the owner of the table would bypass the policy
+    await queryRunner.query(`ALTER TABLE notes FORCE ROW LEVEL SECURITY`);
+    // No WITH CHECK clause: Postgres then applies USING to new and changed rows too
+    await queryRunner.query(
+      `CREATE POLICY tenant_isolation ON notes
+         USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)`
+    );
   }
 
   async down(queryRunner: QueryRunner) {
-    await disableTenantRls(queryRunner, 'notes');
+    // Dropping the table drops its policy, index and grants with it
     await queryRunner.query('DROP TABLE notes');
   }
 }
@@ -232,44 +245,6 @@ describe('a tenant transaction', () => {
   });
 });
 
-describe('enableTenantRls', () => {
-  const queryRunnerWork = async (work: (queryRunner: QueryRunner) => Promise<void>) => {
-    const queryRunner = dataSource.createQueryRunner();
-    try {
-      await work(queryRunner);
-    } finally {
-      await queryRunner.release();
-    }
-  };
-
-  it('can be run again without breaking the table', async () => {
-    await queryRunnerWork((queryRunner) => enableTenantRls(queryRunner, 'notes'));
-
-    const seenByA = await asTenant<Note[]>(TENANT_A, (manager) => manager.find(Note));
-    expect(seenByA.every((note) => note.tenantId === TENANT_A)).toBe(true);
-  });
-
-  it('only accepts plain table names', async () => {
-    await queryRunnerWork(async (queryRunner) => {
-      await expect(enableTenantRls(queryRunner, 'notes; DROP TABLE notes')).rejects.toThrow(
-        /plain table name/
-      );
-    });
-  });
-
-  it('is undone by disableTenantRls', async () => {
-    await queryRunnerWork(async (queryRunner) => {
-      await disableTenantRls(queryRunner, 'notes');
-      const read = dataSource.transaction(async (manager) => {
-        await manager.query('SET LOCAL ROLE passline_tenant');
-        return manager.query('SELECT id FROM notes');
-      });
-      await expect(read).rejects.toThrow(/permission denied/);
-      await enableTenantRls(queryRunner, 'notes');
-    });
-  });
-});
-
 describe('events in a tenant transaction', () => {
   const publishOrderCreated = (manager: EntityManager) =>
     eventPublisher.publish(manager, {
@@ -312,5 +287,19 @@ describe('events in a tenant transaction', () => {
 
     expect(await handle()).toMatchObject({ duplicate: false });
     expect(await handle()).toMatchObject({ duplicate: true });
+  });
+});
+
+describe('the migration of a tenant-scoped table', () => {
+  it('can be reverted and run again', async () => {
+    await dataSource.undoLastMigration();
+    const [{ exists }] = await dataSource.query(
+      `SELECT to_regclass('public.notes') IS NOT NULL AS exists`
+    );
+    expect(exists).toBe(false);
+
+    await dataSource.runMigrations();
+    const seenByA = await asTenant<Note[]>(TENANT_A, (manager) => manager.find(Note));
+    expect(seenByA).toEqual([]);
   });
 });
