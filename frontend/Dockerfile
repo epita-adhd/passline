@@ -1,5 +1,5 @@
 # ---- build stage: compile the Vite app to static files ----
-FROM node:22-alpine AS build
+FROM node:24-alpine AS build
 
 WORKDIR /usr/src/app
 
