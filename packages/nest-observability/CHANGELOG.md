@@ -1,5 +1,12 @@
 # @epita-adhd/nest-observability
 
+## 0.3.1
+
+### Patch Changes
+
+- Updated dependencies [c00455e]
+  - @epita-adhd/contracts@0.3.0
+
 ## 0.3.0
 
 ### Minor Changes
