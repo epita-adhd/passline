@@ -1,3 +1,4 @@
+import { hostname } from 'node:os';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -16,7 +17,7 @@ describe('AppController', () => {
 
   describe('root', () => {
     it('should return "Hello World!"', () => {
-      expect(appController.getHello()).toBe('Hello World from Instance #undefined!');
+      expect(appController.getHello()).toBe(`Hello World from ${hostname()}!`);
     });
   });
 });
