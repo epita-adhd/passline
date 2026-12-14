@@ -45,6 +45,9 @@ services:
 
   identity-db:
     image: postgres:13.2-alpine
+    configs:
+      - source: create-tenant-role
+        target: /docker-entrypoint-initdb.d/create-tenant-role.sql
     environment:
       POSTGRES_USER: ${IDENTITY_POSTGRES_USER}
       POSTGRES_PASSWORD: ${IDENTITY_POSTGRES_PASSWORD}
@@ -71,6 +74,9 @@ services:
 
   catalog-db:
     image: postgres:13.2-alpine
+    configs:
+      - source: create-tenant-role
+        target: /docker-entrypoint-initdb.d/create-tenant-role.sql
     environment:
       POSTGRES_USER: ${CATALOG_POSTGRES_USER}
       POSTGRES_PASSWORD: ${CATALOG_POSTGRES_PASSWORD}
@@ -97,6 +103,9 @@ services:
 
   booking-db:
     image: postgres:13.2-alpine
+    configs:
+      - source: create-tenant-role
+        target: /docker-entrypoint-initdb.d/create-tenant-role.sql
     environment:
       POSTGRES_USER: ${BOOKING_POSTGRES_USER}
       POSTGRES_PASSWORD: ${BOOKING_POSTGRES_PASSWORD}
@@ -123,6 +132,9 @@ services:
 
   payments-db:
     image: postgres:13.2-alpine
+    configs:
+      - source: create-tenant-role
+        target: /docker-entrypoint-initdb.d/create-tenant-role.sql
     environment:
       POSTGRES_USER: ${PAYMENTS_POSTGRES_USER}
       POSTGRES_PASSWORD: ${PAYMENTS_POSTGRES_PASSWORD}
@@ -149,6 +161,9 @@ services:
 
   ticketing-db:
     image: postgres:13.2-alpine
+    configs:
+      - source: create-tenant-role
+        target: /docker-entrypoint-initdb.d/create-tenant-role.sql
     environment:
       POSTGRES_USER: ${TICKETING_POSTGRES_USER}
       POSTGRES_PASSWORD: ${TICKETING_POSTGRES_PASSWORD}
@@ -175,6 +190,9 @@ services:
 
   notifications-db:
     image: postgres:13.2-alpine
+    configs:
+      - source: create-tenant-role
+        target: /docker-entrypoint-initdb.d/create-tenant-role.sql
     environment:
       POSTGRES_USER: ${NOTIFICATIONS_POSTGRES_USER}
       POSTGRES_PASSWORD: ${NOTIFICATIONS_POSTGRES_PASSWORD}
@@ -204,6 +222,10 @@ services:
       timeout: 10s
       retries: 10
       start_period: 20s
+
+configs:
+  create-tenant-role:
+    content: CREATE ROLE passline_tenant NOLOGIN;
 
 volumes:
   rabbitmq-lib:

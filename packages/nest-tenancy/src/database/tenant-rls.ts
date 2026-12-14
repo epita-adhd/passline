@@ -3,7 +3,7 @@ import type { QueryRunner } from 'typeorm';
 /** The Postgres setting that holds the active tenant inside a transaction. */
 export const TENANT_SETTING = 'app.tenant_id';
 
-/** The role every tenant transaction runs as. It has no login and can't bypass row-level security. */
+/** The role every tenant transaction runs as. It has no login and can't bypass row-level security. Created by docker-compose. */
 export const TENANT_ROLE = 'passline_tenant';
 
 const POLICY = 'tenant_isolation';
@@ -25,27 +25,10 @@ function quotePlainName(table: string): string {
  * Call in the migration that creates a table with a `tenant_id uuid NOT NULL` column.
  * Afterwards, in a tenant transaction (`TenantDatabase.transaction`), the table only
  * shows, accepts and changes the rows of the active tenant. Safe to run twice.
- *
- * Needs a migration user that may create roles (a superuser, as in docker-compose).
- * Only the table is granted to the tenant role, so use a `uuid` primary key: the
- * sequence behind a serial or identity column would not be usable.
  */
 export async function enableTenantRls(queryRunner: QueryRunner, table: string): Promise<void> {
   const name = quotePlainName(table);
 
-  await queryRunner.query(`
-    DO $$
-    BEGIN
-      IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '${TENANT_ROLE}') THEN
-        CREATE ROLE ${TENANT_ROLE} NOLOGIN;
-      END IF;
-    EXCEPTION
-      -- roles belong to the whole server: another service's migration may have just created it
-      WHEN duplicate_object THEN NULL;
-    END
-    $$`);
-  // The connection user must be allowed to switch to the role (a superuser always is)
-  await queryRunner.query(`GRANT ${TENANT_ROLE} TO CURRENT_USER`);
   await queryRunner.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON ${name} TO ${TENANT_ROLE}`);
 
   // The tenant of a new row is the active one, whatever the code says

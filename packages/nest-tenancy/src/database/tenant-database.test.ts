@@ -62,7 +62,15 @@ const asTenant = <T>(tenantId: string, work: Parameters<TenantDatabase['transact
 
 beforeAll(async () => {
   // Same version as docker-compose.yml. The container's user is a superuser, like the one compose creates.
-  postgres = await new PostgreSqlContainer('postgres:13.2-alpine').start();
+  postgres = await new PostgreSqlContainer('postgres:13.2-alpine')
+    // As in docker-compose.yml, where the role is created when the database starts
+    .withCopyContentToContainer([
+      {
+        content: 'CREATE ROLE passline_tenant NOLOGIN;',
+        target: '/docker-entrypoint-initdb.d/create-tenant-role.sql',
+      },
+    ])
+    .start();
 
   @Module({
     imports: [

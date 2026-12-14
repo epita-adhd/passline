@@ -67,7 +67,7 @@ A shared schema without RLS is the simplest, and the [Nest multi-tenant tutorial
 
 ### What becomes harder
 
-- **A superuser ignores RLS.** The Postgres image creates its `POSTGRES_USER` as a superuser, and so does our `docker-compose.yml`. A table owner also bypasses a policy unless the table is `FORCE`d. If the policy were the only protection, it would do nothing here and we would not notice. So `enableTenantRls()` creates a role without login, `passline_tenant`, and `TenantDatabase.transaction()` runs `SET LOCAL ROLE passline_tenant` first. The tests connect as a superuser on purpose.
+- **A superuser ignores RLS.** The Postgres image creates its `POSTGRES_USER` as a superuser, and so does our `docker-compose.yml`. A table owner also bypasses a policy unless the table is `FORCE`d. If the policy were the only protection, it would do nothing here and we would not notice. So `docker-compose.yml` creates a role without login, `passline_tenant`, in every service database (a `configs` entry that the Postgres image runs when its data directory is empty), `enableTenantRls()` grants it the table, and `TenantDatabase.transaction()` runs `SET LOCAL ROLE passline_tenant` first. Services never create roles themselves. The tests connect as a superuser on purpose.
 - **Tenant-scoped data must only be reached through `TenantDatabase`.** A plain `DataSource` or repository on the superuser connection sees every tenant. Code review has to look for that, and cross-tenant jobs must say so by not using `TenantDatabase`.
 - **Everything in a tenant transaction runs as the limited role**, so it only reaches what the role was granted. `enableTenantRls()` grants it the table, and nothing else. The outbox tables (`nest_outbox` schema) are not granted yet, so `EventPublisher.publish` cannot run inside a tenant transaction until we decide how to do that (see the action items).
 - **Reads that cross tenants, such as attendees browsing published events, need their own policy.** The default policy hides a row from everyone but its tenant. A table with public rows needs a second policy (for example on `published`) added in its migration.
@@ -82,6 +82,7 @@ A shared schema without RLS is the simplest, and the [Nest multi-tenant tutorial
 ## Action items
 
 - [x] Create `@epita-adhd/nest-tenancy`: `TenantContext` and its middleware, `TenantDatabase`, `TenantScopedEntity`, and `enableTenantRls` / `disableTenantRls` for migrations.
+- [x] Create the `passline_tenant` role in docker compose, not in code: a `configs` entry in `docker-compose.yml` is mounted into every service database. The tests create it the same way.
 - [x] Test isolation against Postgres 13 (the version in `docker-compose.yml`) connected as a superuser: reads, inserts, updates, deletes, rollback, and no tenant left on a pooled connection.
 - [ ] Decide how a tenant transaction publishes an event. Either grant `passline_tenant` the `nest_outbox` tables, or save the event in a second transaction. The first keeps the event atomic with the change, but the outbox tables are created by `@nestjs/outbox` and may not exist when a service's own migrations run.
 - [ ] Create the identity tables: tenants, and memberships (user, tenant, role). Users and the attendee data stay outside RLS.
