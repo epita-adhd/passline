@@ -1,5 +1,11 @@
 # @epita-adhd/contracts
 
+## 0.3.0
+
+### Minor Changes
+
+- c00455e: Added the format shared by all events: the `EventEnvelope` type, `eventEnvelopeSchema`, `eventProducerSchema` and the `EventProducer` type. `EVENT_TYPES` and the `EventType` type list every event name.
+
 ## 0.2.0
 
 ### Minor Changes
