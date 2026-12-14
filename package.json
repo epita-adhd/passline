@@ -19,7 +19,7 @@
   "scripts": {
     "build:backend": "npm run build:packages && npm run build -w backend",
     "build:frontend": "npm run build:packages && npm run build -w frontend",
-    "build:packages": "npm run build -w @epita-adhd/contracts && npm run build -w @epita-adhd/nest-observability -w @epita-adhd/nest-auth -w @epita-adhd/nest-transport -w @epita-adhd/api-client",
+    "build:packages": "npm run build -w @epita-adhd/contracts && npm run build -w @epita-adhd/nest-observability -w @epita-adhd/nest-auth -w @epita-adhd/nest-tenancy -w @epita-adhd/nest-transport -w @epita-adhd/api-client",
     "format": "prettier --write .",
     "lint:backend": "npx --workspace=backend oxlint --type-aware -c .oxlintrc.json",
     "lint:frontend": "eslint --config frontend/eslint.config.js --quiet frontend/",
@@ -58,6 +58,7 @@
     "@commitlint/config-conventional": "^21.3.0",
     "@secretlint/node": "^14.1.0",
     "@secretlint/secretlint-rule-preset-recommend": "^13.1.0",
+    "@testcontainers/postgresql": "^12.2.2",
     "eslint-config-prettier": "^10.1.9",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.0",
