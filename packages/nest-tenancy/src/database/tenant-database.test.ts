@@ -1,5 +1,9 @@
 import 'reflect-metadata';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { EVENT_TYPES } from '@epita-adhd/contracts';
 import { CorrelationModule } from '@epita-adhd/nest-observability';
+import { EventInbox, EventOutboxModule, EventPublisher } from '@epita-adhd/nest-transport';
 import { Module } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -11,6 +15,7 @@ import {
   type MigrationInterface,
   PrimaryGeneratedColumn,
   type QueryRunner,
+  type EntityManager,
 } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { TenantContext, TenantContextModule } from '../context';
@@ -19,6 +24,10 @@ import { TenantDatabaseModule } from './tenant-database.module';
 import { TenantScopedEntity } from './tenant-scoped.entity';
 import { disableTenantRls, enableTenantRls } from './tenant-rls';
 
+const CREATE_TENANT_ROLE_SQL = readFileSync(
+  resolve(__dirname, '../../../../infra/postgres/create-tenant-role.sql'),
+  'utf8'
+);
 const TENANT_A = '7f0c3c1e-6c1f-4d63-9a43-0f6f3a3b1a11';
 const TENANT_B = '2b6f0d1a-3f55-4a56-8f0e-5d9d0b0e7c22';
 
@@ -54,6 +63,8 @@ let postgres: StartedPostgreSqlContainer;
 let moduleRef: TestingModule;
 let tenantDatabase: TenantDatabase;
 let tenantContext: TenantContext;
+let eventPublisher: EventPublisher;
+let eventInbox: EventInbox;
 let dataSource: DataSource;
 
 /** Runs `work` the way a request of this tenant would. */
@@ -62,11 +73,12 @@ const asTenant = <T>(tenantId: string, work: Parameters<TenantDatabase['transact
 
 beforeAll(async () => {
   // Same version as docker-compose.yml. The container's user is a superuser, like the one compose creates.
+  process.env.OUTBOX_RELAY = 'off'; // nothing here listens to the broker
   postgres = await new PostgreSqlContainer('postgres:13.2-alpine')
-    // As in docker-compose.yml, where the role is created when the database starts
+    // The script docker-compose runs when each service database starts
     .withCopyContentToContainer([
       {
-        content: 'CREATE ROLE passline_tenant NOLOGIN;',
+        content: CREATE_TENANT_ROLE_SQL,
         target: '/docker-entrypoint-initdb.d/create-tenant-role.sql',
       },
     ])
@@ -85,6 +97,7 @@ beforeAll(async () => {
       }),
       TenantContextModule,
       TenantDatabaseModule,
+      EventOutboxModule.register(),
     ],
   })
   class TestAppModule {}
@@ -93,10 +106,13 @@ beforeAll(async () => {
   await moduleRef.init();
   tenantDatabase = moduleRef.get(TenantDatabase);
   tenantContext = moduleRef.get(TenantContext);
+  eventPublisher = moduleRef.get(EventPublisher);
+  eventInbox = moduleRef.get(EventInbox);
   dataSource = moduleRef.get(DataSource);
 }, 120_000);
 
 afterAll(async () => {
+  delete process.env.OUTBOX_RELAY;
   await moduleRef?.close();
   await postgres?.stop();
 });
@@ -251,5 +267,50 @@ describe('enableTenantRls', () => {
       await expect(read).rejects.toThrow(/permission denied/);
       await enableTenantRls(queryRunner, 'notes');
     });
+  });
+});
+
+describe('events in a tenant transaction', () => {
+  const publishOrderCreated = (manager: EntityManager) =>
+    eventPublisher.publish(manager, {
+      type: EVENT_TYPES.ORDER_CREATED,
+      producer: 'booking',
+      payload: { orderId: '0f4a2a0e-6f6a-4a38-9d5e-2f3b9d1f6c11' },
+    });
+
+  const outboxIds = async () =>
+    (await dataSource.query('SELECT id FROM nest_outbox.messages')).map(
+      (row: { id: string }) => row.id
+    );
+
+  it('saves an event in the same transaction as the tenant rows', async () => {
+    const event = await asTenant<{ eventId: string }>(TENANT_A, async (manager) => {
+      await manager.save(Note, { title: 'with an event' });
+      return publishOrderCreated(manager);
+    });
+
+    expect(await outboxIds()).toContain(event.eventId);
+  });
+
+  it('drops the event when the transaction rolls back', async () => {
+    let eventId = '';
+    const failing = asTenant(TENANT_A, async (manager) => {
+      eventId = (await publishOrderCreated(manager)).eventId;
+      throw new Error('boom');
+    });
+
+    await expect(failing).rejects.toThrow('boom');
+    expect(await outboxIds()).not.toContain(eventId);
+  });
+
+  it('lets the inbox skip an event a consumer already handled', async () => {
+    const event = { eventId: '5d0c6c2e-8b7e-4c43-8a54-2f9d1c7f0a33' };
+    const handle = () =>
+      asTenant(TENANT_B, (manager) =>
+        eventInbox.process(manager, 'tests.handler', event, () => 'ok')
+      );
+
+    expect(await handle()).toMatchObject({ duplicate: false });
+    expect(await handle()).toMatchObject({ duplicate: true });
   });
 });

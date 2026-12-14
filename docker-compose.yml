@@ -225,7 +225,7 @@ services:
 
 configs:
   create-tenant-role:
-    content: CREATE ROLE passline_tenant NOLOGIN;
+    file: ./infra/postgres/create-tenant-role.sql
 
 volumes:
   rabbitmq-lib:
