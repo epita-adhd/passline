@@ -28,7 +28,8 @@
     "release": "npm run build:packages && changeset publish",
     "secretlint": "secretlint \"**/*\"",
     "test:packages": "npm run test -w packages --if-present",
-    "typecheck:packages": "npm run typecheck -w packages --if-present"
+    "typecheck:packages": "npm run typecheck -w packages --if-present",
+    "version-packages": "changeset version && npm install --package-lock-only --ignore-scripts"
   },
   "lint-staged": {
     "*": [
