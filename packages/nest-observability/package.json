@@ -1,6 +1,6 @@
 {
   "name": "@epita-adhd/nest-observability",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/epita-adhd/passline.git",
@@ -32,7 +32,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@epita-adhd/contracts": "^0.1.0"
+    "@epita-adhd/contracts": "^0.2.0"
   },
   "devDependencies": {
     "@swc/core": "^1.16.30",
