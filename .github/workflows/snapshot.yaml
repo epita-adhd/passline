@@ -1,16 +1,18 @@
 name: Snapshot
 
 on:
+  push:
+    branches: [dev]
+    paths: ['packages/**', '.changeset/**']
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
   packages: write
 
 jobs:
   snapshot:
-    name: 🧪 Publish canary
+    name: 🧪 Publish dev versions
     runs-on: ubuntu-latest
     env:
       HUSKY: 0
@@ -26,9 +28,14 @@ jobs:
           scope: '@epita-adhd'
 
       - run: npm ci
-      - run: npx changeset version --snapshot canary
-      - run: npm run build:packages
 
-      - run: npx changeset publish --tag canary --no-git-tag
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # `changeset version` exits 1 when nothing is pending, e.g. after syncing a release from main
+      - name: Publish packages with a pending changeset
+        run: |
+          if ! ls .changeset/*.md | grep -qv README.md; then
+            echo "No pending changesets, nothing to publish"
+            exit 0
+          fi
+          npx changeset version --snapshot dev
+          npm run build:packages
+          npx changeset publish --tag dev --no-git-tag
