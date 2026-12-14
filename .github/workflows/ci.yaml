@@ -42,6 +42,7 @@ jobs:
 
   packages:
     name: 📦 Packages
+    needs: lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -69,6 +70,7 @@ jobs:
 
   backend:
     name: 🛠️ Backend
+    needs: lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -96,6 +98,7 @@ jobs:
 
   frontend:
     name: 🖥️ Frontend
+    needs: lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -116,6 +119,7 @@ jobs:
 
   docker:
     name: 🐳 Images
+    needs: [packages, backend, frontend]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -136,12 +140,3 @@ jobs:
           context: .
           file: frontend/Dockerfile
           push: false
-
-  ci-ok:
-    name: ✅ CI passed
-    if: always()
-    needs: [lint, packages, backend, frontend, docker]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check that every job passed
-        run: exit ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 1 || 0 }}
