@@ -53,3 +53,7 @@ npx changeset status --since=main
 - Never run `npm run release` locally. Only GitHub Actions publishes.
 - After your PR is merged, a `chore: version packages` PR is opened. Merge it to publish.
 - No changeset needed for tests, CI or docs changes.
+
+## API docs (Swagger)
+
+Run `docker compose up --build`, then open http://localhost/api/docs.

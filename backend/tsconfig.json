@@ -18,7 +18,10 @@
     "incremental": true,
     "skipLibCheck": true,
     "strict": true,
-    "strictPropertyInitialization": false
+    "strictPropertyInitialization": false,
+    "paths": {
+      "@app/api-docs": ["./libs/api-docs/src"]
+    }
   },
   "files": [],
   "references": [
