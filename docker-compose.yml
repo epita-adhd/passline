@@ -1,17 +1,23 @@
+# How a service reaches the broker. Merged into each service's environment.
+x-rabbitmq-env: &rabbitmq-env
+  RABBITMQ_HOST: ${RABBITMQ_HOST}
+  RABBITMQ_PORT: ${RABBITMQ_PORT:-5672}
+  RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER}
+  RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASSWORD}
+
 services:
   nginx:
     image: nginx:1.30.8
     restart: unless-stopped
     ports:
-      - 80:80
+      - 127.0.0.1:80:80
     volumes:
       - ./infra/nginx/default.conf:/etc/nginx/conf.d/default.conf
     depends_on:
-      - gateway-1
-      - gateway-2
+      - gateway
       - frontend
 
-  gateway-1:
+  gateway:
     image: ghcr.io/epita-adhd/passline-gateway:${IMAGE_TAG:-latest}
     restart: unless-stopped
     build:
@@ -19,15 +25,8 @@ services:
       dockerfile: ./backend/Dockerfile
       args:
         APP_NAME: gateway
-    environment:
-      INSTANCE_ID: 1
-
-  # Same image as gateway-1 (built once there); only the environment differs
-  gateway-2:
-    image: ghcr.io/epita-adhd/passline-gateway:${IMAGE_TAG:-latest}
-    restart: unless-stopped
-    environment:
-      INSTANCE_ID: 2
+    deploy:
+      replicas: 2
 
   identity:
     image: ghcr.io/epita-adhd/passline-identity:${IMAGE_TAG:-latest}
@@ -43,8 +42,11 @@ services:
       POSTGRES_USER: ${IDENTITY_POSTGRES_USER}
       POSTGRES_PASSWORD: ${IDENTITY_POSTGRES_PASSWORD}
       POSTGRES_DB: ${IDENTITY_POSTGRES_DB}
+      <<: *rabbitmq-env
     depends_on:
       identity-db:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
 
   identity-db:
@@ -76,8 +78,11 @@ services:
       POSTGRES_USER: ${CATALOG_POSTGRES_USER}
       POSTGRES_PASSWORD: ${CATALOG_POSTGRES_PASSWORD}
       POSTGRES_DB: ${CATALOG_POSTGRES_DB}
+      <<: *rabbitmq-env
     depends_on:
       catalog-db:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
 
   catalog-db:
@@ -109,8 +114,11 @@ services:
       POSTGRES_USER: ${BOOKING_POSTGRES_USER}
       POSTGRES_PASSWORD: ${BOOKING_POSTGRES_PASSWORD}
       POSTGRES_DB: ${BOOKING_POSTGRES_DB}
+      <<: *rabbitmq-env
     depends_on:
       booking-db:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
 
   booking-db:
@@ -142,8 +150,11 @@ services:
       POSTGRES_USER: ${PAYMENTS_POSTGRES_USER}
       POSTGRES_PASSWORD: ${PAYMENTS_POSTGRES_PASSWORD}
       POSTGRES_DB: ${PAYMENTS_POSTGRES_DB}
+      <<: *rabbitmq-env
     depends_on:
       payments-db:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
 
   payments-db:
@@ -175,8 +186,11 @@ services:
       POSTGRES_USER: ${TICKETING_POSTGRES_USER}
       POSTGRES_PASSWORD: ${TICKETING_POSTGRES_PASSWORD}
       POSTGRES_DB: ${TICKETING_POSTGRES_DB}
+      <<: *rabbitmq-env
     depends_on:
       ticketing-db:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
 
   ticketing-db:
@@ -208,8 +222,11 @@ services:
       POSTGRES_USER: ${NOTIFICATIONS_POSTGRES_USER}
       POSTGRES_PASSWORD: ${NOTIFICATIONS_POSTGRES_PASSWORD}
       POSTGRES_DB: ${NOTIFICATIONS_POSTGRES_DB}
+      <<: *rabbitmq-env
     depends_on:
       notifications-db:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
 
   notifications-db:
@@ -234,6 +251,25 @@ services:
       context: .
       dockerfile: ./frontend/Dockerfile
 
+  rabbitmq:
+    image: rabbitmq:4.4-management-alpine
+    restart: unless-stopped
+    hostname: rabbitmq
+    ports:
+      - 127.0.0.1:15672:15672
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASSWORD}
+    volumes:
+      - rabbitmq-lib:/var/lib/rabbitmq/
+      - rabbitmq-log:/var/log/rabbitmq
+    healthcheck:
+      test: ['CMD', 'rabbitmq-diagnostics', '-q', 'check_port_connectivity']
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+
 volumes:
   identity-data:
   catalog-data:
@@ -241,3 +277,7 @@ volumes:
   payments-data:
   ticketing-data:
   notifications-data:
+  rabbitmq-lib:
+    driver: local
+  rabbitmq-log:
+    driver: local
