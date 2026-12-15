@@ -27,7 +27,7 @@ Run from the repo root unless noted.
 ```bash
 # Run everything (nginx :80: / -> frontend, /api/ -> gateways); needs .env (copy .env.example, set the DB passwords)
 docker compose up --build
-docker compose up --build identity             # rebuild and restart one service (and its db dependency)
+docker compose up --build gateway identity     # rebuild and start some services (only `gateway` builds the shared backend image, so always name it)
 docker compose logs -f gateway identity      # follow logs
 docker compose ps                              # which services are up
 docker compose exec identity <cmd>             # run a command in a service (e.g. TypeORM migration CLI)
@@ -61,7 +61,7 @@ npm run build -w frontend                      # tsc -b && vite build
 
 Backend tests use `node --experimental-vm-modules` through the `npm test` script. Don't call `jest` directly.
 
-CI (`.github/workflows/ci.yaml`) runs secretlint, yamllint, frontend ESLint, backend oxlint, then package build, typecheck and tests. It builds every backend app (the list comes from `nest-cli.json`) and runs the backend tests, builds the frontend (`tsc -b && vite build`), and builds the gateway and frontend Docker images without pushing. `deploy.yaml` runs CI on pushes to `main`, then pushes all images to GHCR.
+CI (`.github/workflows/ci.yaml`) runs secretlint, yamllint, frontend ESLint, backend oxlint, then package build, typecheck and tests. It builds every backend app (the list comes from `nest-cli.json`) and runs the backend tests, builds the frontend (`tsc -b && vite build`), and builds the backend and frontend Docker images without pushing. `deploy.yaml` runs CI on pushes to `main`, then pushes both images to GHCR.
 
 ## Conventions enforced by hooks
 
@@ -74,7 +74,7 @@ CI (`.github/workflows/ci.yaml`) runs secretlint, yamllint, frontend ESLint, bac
 ## Backend architecture notes
 
 - **Bundling.** Nest builds with rspack (`backend/rspack.config.js`). All `node_modules` are externals and are loaded from the root `node_modules` at runtime. `@epita-adhd/*` workspace packages are bundled, so rebuild the packages (`npm run build:packages`) after changing one. Don't change the externals logic: mixing bundled and external copies of `@nestjs/core` breaks DI.
-- **Docker.** `backend/Dockerfile` is shared by every service via `--build-arg APP_NAME=<app>`, with the repo root as build context. It builds only `contracts`, `nest-auth`, `nest-observability` and `nest-transport`. If the backend starts depending on another package, update the list in the Dockerfile. The gateway runs as 2 replicas of one service; nginx re-resolves the service name through Docker's DNS, so recreated replicas are picked up without restarting it.
+- **Docker.** `backend/Dockerfile` builds one image, `passline-backend`, that contains every app; each service in `docker-compose.yml` picks its own with `command: node dist/apps/<app>/main.js`. Only `gateway` has a `build` section, because several services building the same tag at once fail. The build context is the repo root. It builds only `contracts`, `nest-auth`, `nest-observability` and `nest-transport`. If the backend starts depending on another package, update the list in the Dockerfile. The gateway runs as 2 replicas of one service; nginx re-resolves the service name through Docker's DNS, so recreated replicas are picked up without restarting it.
 - **Config.** All config comes from env vars. Each service reads `POSTGRES_HOST/PORT/USER/PASSWORD/DB` (compose maps them from the prefixed vars in `.env`, e.g. `IDENTITY_POSTGRES_HOST`). The gateway reaches services at `<NAME>_URL` and defaults to `http://<name>:3000` (`apps/gateway/src/status/services.ts`). `.env` is gitignored.
 - **Database.** TypeORM with Postgres, `synchronize: false` and `migrationsRun: true`. Schema changes are migrations only. Register each new migration class in that app's `src/migrations/index.ts`. `typeorm-cli.config.ts` documents the migration CLI commands, which run inside the container.
 - **Correlation ID and errors.** Every app imports `CorrelationModule` and `ErrorsModule`. The `X-Correlation-Id` header is reused if it is a UUID (otherwise generated), kept in `nestjs-cls`, returned in the response and included in every error body (RFC 9457 Problem Details). Health routes are exempt from the error filter.
