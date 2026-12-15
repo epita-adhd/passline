@@ -22,21 +22,12 @@ jobs:
     name: 🐳 ${{ matrix.app }}
     needs: ci
     runs-on: ubuntu-latest
-    environment: production
     permissions:
       contents: read
       packages: write
     strategy:
       matrix:
-        include:
-          - { app: gateway, file: backend/Dockerfile }
-          - { app: identity, file: backend/Dockerfile }
-          - { app: catalog, file: backend/Dockerfile }
-          - { app: booking, file: backend/Dockerfile }
-          - { app: payments, file: backend/Dockerfile }
-          - { app: ticketing, file: backend/Dockerfile }
-          - { app: notifications, file: backend/Dockerfile }
-          - { app: frontend, file: frontend/Dockerfile }
+        app: [backend, frontend]
     steps:
       - uses: actions/checkout@v7
 
@@ -51,8 +42,7 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: .
-          file: ${{ matrix.file }}
-          build-args: APP_NAME=${{ matrix.app }}
+          file: ${{ matrix.app }}/Dockerfile
           push: true
           tags: |
             ghcr.io/${{ github.repository }}-${{ matrix.app }}:${{ github.sha }}
