@@ -3,11 +3,11 @@ name: CI
 on:
   pull_request:
     branches: [main, dev]
-  push:
-    branches: [main, dev]
+  workflow_call:
 
 permissions:
   contents: read
+  packages: read
 
 jobs:
   lint:
@@ -20,15 +20,19 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@epita-adhd'
 
       - name: Install dependencies
         run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Secretlint
         run: npm run secretlint
 
       - name: YAML lint
-        run: npx yamllint $(git ls-files '*.yml' '*.yaml')
+        run: npm run lint:yaml
 
       - name: Frontend ESLint
         run: npm run lint:frontend
@@ -38,6 +42,7 @@ jobs:
 
   packages:
     name: 📦 Packages
+    needs: lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -46,9 +51,13 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@epita-adhd'
 
       - name: Install dependencies
         run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build packages
         run: npm run build:packages
@@ -60,7 +69,36 @@ jobs:
         run: npm run test:packages
 
   backend:
-    name: 🧪 Backend tests
+    name: 🛠️ Backend
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@epita-adhd'
+
+      - name: Install dependencies
+        run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build packages
+        run: npm run build:packages
+
+      - name: Build every app
+        run: npm run build -w backend -- --all
+
+      - name: Test backend
+        run: npm test -w backend
+
+  frontend:
+    name: 🖥️ Frontend
+    needs: lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -76,5 +114,28 @@ jobs:
       - name: Build packages
         run: npm run build:packages
 
-      - name: Test backend
-        run: npm test -w backend
+      - name: Build frontend
+        run: npm run build -w frontend
+
+  docker:
+    name: 🐳 Images
+    needs: [packages, backend, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build backend image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: backend/Dockerfile
+          push: false
+
+      - name: Build frontend image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: frontend/Dockerfile
+          push: false

@@ -3,6 +3,9 @@
   "rootDir": ".",
   "testEnvironment": "node",
   "testRegex": ".e2e-spec.ts$",
+  "moduleNameMapper": {
+    "^@app/api-docs$": "<rootDir>/../../../libs/api-docs/src"
+  },
   "transform": {
     "^.+\\.(t|j)s$": "ts-jest"
   }

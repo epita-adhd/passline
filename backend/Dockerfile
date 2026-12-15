@@ -20,15 +20,10 @@ RUN npm run build \
     -w @epita-adhd/nest-transport \
     -w @epita-adhd/nest-tenancy
 
-# Define arguments and environment variables
-ARG APP_NAME
-ENV APP_NAME=${APP_NAME}
-
 # Bundle app source
 COPY backend ./backend
 
 WORKDIR /usr/src/app/backend
-RUN npm run build -- ${APP_NAME}
+RUN npm run build -- --all
 
-# Shell form so ${APP_NAME} is expanded at runtime
-CMD node dist/apps/${APP_NAME}/main.js
+# One image for every service: docker-compose.yml picks the app with `command`
