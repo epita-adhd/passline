@@ -22,7 +22,7 @@ WORKDIR /usr/src/app/frontend
 RUN npm run build
 
 # ---- runtime stage: serve the static build with nginx ----
-FROM nginx:1.30.8
+FROM nginx:1.31.0
 
 COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /usr/src/app/frontend/dist /usr/share/nginx/html
