@@ -1,3 +1,4 @@
+import { TenantDatabaseModule } from '@epita-adhd/nest-tenancy';
 import { Module } from '@nestjs/common';
 import { CatalogController } from './catalog.controller';
 import { CatalogService } from './catalog.service';
@@ -23,6 +24,7 @@ import { EventOutboxModule } from '@epita-adhd/nest-transport';
       migrations,
       migrationsRun: true,
     }),
+    TenantDatabaseModule,
     HealthModule.forRoot(),
     EventOutboxModule.register(),
   ],

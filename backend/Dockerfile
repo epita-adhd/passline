@@ -17,7 +17,8 @@ RUN npm run build \
     -w @epita-adhd/contracts \
     -w @epita-adhd/nest-auth \
     -w @epita-adhd/nest-observability \
-    -w @epita-adhd/nest-transport
+    -w @epita-adhd/nest-transport \
+    -w @epita-adhd/nest-tenancy
 
 # Define arguments and environment variables
 ARG APP_NAME
