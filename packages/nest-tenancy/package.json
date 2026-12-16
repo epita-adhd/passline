@@ -32,7 +32,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@epita-adhd/contracts": "*"
+    "@epita-adhd/contracts": "^0.4.0"
   },
   "devDependencies": {
     "@epita-adhd/nest-observability": "*",

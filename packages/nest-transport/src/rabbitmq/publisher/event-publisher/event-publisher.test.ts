@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { CORRELATION_ID_KEY, EVENT_TYPES } from '@epita-adhd/contracts';
+import { CAUSATION_ID_KEY, CORRELATION_ID_KEY, EVENT_TYPES } from '@epita-adhd/contracts';
 import { Outbox } from '@nestjs/outbox';
 import { ClsService } from 'nestjs-cls';
 import { EntityManager } from 'typeorm';
@@ -15,14 +15,17 @@ const manager = { name: 'the open transaction' } as unknown as EntityManager;
 
 let add: ReturnType<typeof vi.fn>;
 let requestCorrelationId: string | undefined;
+let handledEventId: string | undefined;
 let publisher: EventPublisher;
 
 beforeEach(() => {
   requestCorrelationId = CORRELATION_ID;
+  handledEventId = undefined;
   add = vi.fn(async () => undefined);
   const outbox = { add } as unknown as Outbox<EntityManager>;
   const cls = {
-    get: (key: string) => (key === CORRELATION_ID_KEY ? requestCorrelationId : undefined),
+    get: (key: string) =>
+      ({ [CORRELATION_ID_KEY]: requestCorrelationId, [CAUSATION_ID_KEY]: handledEventId })[key],
   } as unknown as ClsService;
 
   publisher = new EventPublisher(outbox, cls);
@@ -80,6 +83,17 @@ describe('EventPublisher', () => {
     });
 
     expect(event).toMatchObject({ version: 2, causationId, correlationId });
+  });
+
+  it('is caused by the event being handled, unless told otherwise', async () => {
+    handledEventId = '8a1d7b1e-3f0c-4c53-8d44-6a8f3b2e9a10';
+    const causationId = '5c0e0f7e-0a8f-4b8e-9a43-0d3c8f6b2f11';
+    const input = { type: EVENT_TYPES.ORDER_CONFIRMED, producer: 'booking' as const, payload: {} };
+
+    expect((await publisher.publish(manager, input)).causationId).toBe(handledEventId);
+    expect((await publisher.publish(manager, { ...input, causationId })).causationId).toBe(
+      causationId
+    );
   });
 
   it('starts a new correlation ID outside a request', async () => {

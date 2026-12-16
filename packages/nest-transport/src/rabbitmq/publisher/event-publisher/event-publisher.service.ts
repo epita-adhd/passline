@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
+  CAUSATION_ID_KEY,
   CORRELATION_ID_KEY,
   CorrelationId,
   EventEnvelope,
@@ -18,9 +19,9 @@ export interface PublishEventInput<Payload = unknown> {
   payload: Payload;
   producer: EventProducer;
   version?: number;
-  /** `eventId` of the event being handled when this one is published. Leave out if a user request led to it. */
+  /** `eventId` of the event that led to this one. Defaults to the event being handled, if any. */
   causationId?: string | null;
-  /** Defaults to the one of the current request. Only set it when there is no request. */
+  /** Defaults to the one of the request or event being handled. */
   correlationId?: CorrelationId;
 }
 
@@ -66,7 +67,11 @@ export class EventPublisher {
     // Same ID for the outbox message and the event, so a consumer can spot a redelivery
     await this.outbox.add(manager, { id: event.eventId, topic: event.type, payload: event });
 
-    this.logger.log(`[${event.correlationId}] saved ${event.type} (${event.eventId})`);
+    // Its own ID, because outside a request or an event the logger doesn't know it
+    this.logger.log(
+      { correlationId: event.correlationId },
+      `saved ${event.type} (${event.eventId})`
+    );
     return event;
   }
 
@@ -81,7 +86,7 @@ export class EventPublisher {
         input.correlationId ??
         this.cls.get<CorrelationId | undefined>(CORRELATION_ID_KEY) ??
         randomUUID(),
-      causationId: input.causationId ?? null,
+      causationId: input.causationId ?? this.cls.get<string | undefined>(CAUSATION_ID_KEY) ?? null,
       payload: input.payload,
     };
   }

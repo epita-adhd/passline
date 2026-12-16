@@ -4,11 +4,18 @@ import { BookingController } from './booking.controller';
 import { BookingService } from './booking.service';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { migrations } from './migrations';
-import { CorrelationModule, ErrorsModule, HealthModule } from '@epita-adhd/nest-observability';
+import {
+  CorrelationModule,
+  ErrorsModule,
+  HealthModule,
+  LoggingModule,
+  TypeOrmLogger,
+} from '@epita-adhd/nest-observability';
 import { EventOutboxModule } from '@epita-adhd/nest-transport';
 
 @Module({
   imports: [
+    LoggingModule.forRoot({ service: 'booking' }),
     CorrelationModule,
     ErrorsModule,
     TypeOrmModule.forRoot({
@@ -23,6 +30,7 @@ import { EventOutboxModule } from '@epita-adhd/nest-transport';
       synchronize: false,
       migrations,
       migrationsRun: true,
+      logger: new TypeOrmLogger(),
     }),
     TenantDatabaseModule,
     HealthModule.forRoot(),

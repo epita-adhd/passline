@@ -54,18 +54,18 @@ It does **not** talk to RabbitMQ. If your transaction rolls back, the event neve
 
 ### Input fields
 
-| Field           | Required | Meaning                                                                                      |
-| --------------- | -------- | -------------------------------------------------------------------------------------------- |
-| `type`          | yes      | An `EVENT_TYPES` value. It is also the RabbitMQ routing key.                                 |
-| `producer`      | yes      | The publishing service (`'booking'`, …). Must be an `EventProducer`.                         |
-| `payload`       | yes      | The event's data. Keep it to what consumers need, with IDs rather than whole entities.       |
-| `version`       | no       | Payload shape version, default `1`. Raise it on a breaking change to the payload.            |
-| `causationId`   | no       | `eventId` of the event you are reacting to. Leave out when a user request caused this event. |
-| `correlationId` | no       | Defaults to the current request's. Set it when there is no request (see below).              |
+| Field           | Required | Meaning                                                                                   |
+| --------------- | -------- | ----------------------------------------------------------------------------------------- |
+| `type`          | yes      | An `EVENT_TYPES` value. It is also the RabbitMQ routing key.                              |
+| `producer`      | yes      | The publishing service (`'booking'`, …). Must be an `EventProducer`.                      |
+| `payload`       | yes      | The event's data. Keep it to what consumers need, with IDs rather than whole entities.    |
+| `version`       | no       | Payload shape version, default `1`. Raise it on a breaking change to the payload.         |
+| `causationId`   | no       | `eventId` of the event that led to this one. Defaults to the event being handled, if any. |
+| `correlationId` | no       | Defaults to the one of the request or event being handled.                                |
 
 ## Publishing from an event handler
 
-An event handler runs outside an HTTP request, and the correlation ID is only put in context by the HTTP middleware. So if you publish from a handler without setting it, `publish` creates a new, unrelated correlation ID and the trace is broken. Pass both explicitly:
+Nothing special to do: a handler runs with the correlation ID and the `eventId` of the event it received, and `publish` uses them for `correlationId` and `causationId`. The trace continues by itself:
 
 ```ts
 @EventPattern(EVENT_TYPES.PAYMENT_SUCCEEDED)
@@ -77,8 +77,6 @@ async onPaymentSucceeded(@Payload() event: EventEnvelope<PaymentSucceeded>) {
         type: EVENT_TYPES.ORDER_CONFIRMED,
         producer: 'booking',
         payload: { orderId: event.payload.orderId },
-        correlationId: event.correlationId, // keep the trace
-        causationId: event.eventId,         // "because of that event"
       });
     }),
   );
