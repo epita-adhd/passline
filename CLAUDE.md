@@ -26,6 +26,7 @@ Run from the repo root unless noted.
 
 ```bash
 # Run everything (nginx :80: / -> frontend, /api/ -> gateways); needs .env (copy .env.example, set the DB passwords)
+# Every service has a profile: `core` (the app) or `observability`. COMPOSE_PROFILES in .env selects them; without it, compose says "no service selected"
 docker compose up --build
 docker compose up --build gateway identity     # rebuild and start some services (only `gateway` builds the shared backend image, so always name it)
 docker compose logs -f gateway identity      # follow logs

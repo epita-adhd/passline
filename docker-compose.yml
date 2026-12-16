@@ -5,14 +5,24 @@ x-rabbitmq-env: &rabbitmq-env
   RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER}
   RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASSWORD}
 
+# Docker keeps container logs forever by default
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '3'
+
 # Every Nest service runs this image. Each one sets `command` to its own app.
 x-backend: &backend
   image: ghcr.io/epita-adhd/passline-backend:${IMAGE_TAG:-latest}
+  profiles: [core]
   restart: unless-stopped
+  logging: *logging
 
 services:
   nginx:
     image: nginx:1.30.8
+    profiles: [core]
     restart: unless-stopped
     ports:
       - 127.0.0.1:80:80
@@ -50,6 +60,7 @@ services:
 
   identity-db:
     image: postgres:17-alpine
+    profiles: [core]
     restart: unless-stopped
     configs:
       - source: create-tenant-role
@@ -84,6 +95,7 @@ services:
 
   catalog-db:
     image: postgres:17-alpine
+    profiles: [core]
     restart: unless-stopped
     configs:
       - source: create-tenant-role
@@ -118,6 +130,7 @@ services:
 
   booking-db:
     image: postgres:17-alpine
+    profiles: [core]
     restart: unless-stopped
     configs:
       - source: create-tenant-role
@@ -152,6 +165,7 @@ services:
 
   payments-db:
     image: postgres:17-alpine
+    profiles: [core]
     restart: unless-stopped
     configs:
       - source: create-tenant-role
@@ -186,6 +200,7 @@ services:
 
   ticketing-db:
     image: postgres:17-alpine
+    profiles: [core]
     restart: unless-stopped
     configs:
       - source: create-tenant-role
@@ -220,6 +235,7 @@ services:
 
   notifications-db:
     image: postgres:17-alpine
+    profiles: [core]
     restart: unless-stopped
     configs:
       - source: create-tenant-role
@@ -238,6 +254,7 @@ services:
 
   frontend:
     image: ghcr.io/epita-adhd/passline-frontend:${IMAGE_TAG:-latest}
+    profiles: [core]
     restart: unless-stopped
     build:
       context: .
@@ -245,6 +262,7 @@ services:
 
   rabbitmq:
     image: rabbitmq:4.4-management-alpine
+    profiles: [core]
     restart: unless-stopped
     hostname: rabbitmq
     ports:

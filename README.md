@@ -1,5 +1,17 @@
 # passline
 
+## Running the app
+
+Copy `.env.example` to `.env` and fill in the empty values, then:
+
+```bash
+docker compose up --build
+```
+
+Open http://localhost.
+
+To add monitoring, set `COMPOSE_PROFILES=core,observability` in `.env`. If you see "no service selected", that line is missing.
+
 ## Developing the shared packages
 
 The backend and frontend use the packages from this repo (`"*"` in their `package.json`), never the published versions. You don't need to publish or merge anything to try a package change in the apps.
