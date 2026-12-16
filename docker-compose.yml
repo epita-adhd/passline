@@ -18,6 +18,8 @@ x-backend: &backend
   profiles: [core]
   restart: unless-stopped
   logging: *logging
+  labels:
+    co.elastic.logs/enabled: 'true'
 
 services:
   nginx:
@@ -292,7 +294,6 @@ services:
       xpack.security.http.ssl.enabled: 'false'
       ES_JAVA_OPTS: -Xms512m -Xmx512m
       ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:-}
-      # The default limits are percentages: a disk that is 85% full would stop the logs
       cluster.routing.allocation.disk.watermark.low: 3gb
       cluster.routing.allocation.disk.watermark.high: 2gb
       cluster.routing.allocation.disk.watermark.flood_stage: 1gb
@@ -304,7 +305,6 @@ services:
       timeout: 5s
       retries: 30
 
-  # Creates what Elasticsearch needs, then stops
   elk-setup:
     image: node:24-alpine
     profiles: [observability]
@@ -323,6 +323,38 @@ services:
       elasticsearch:
         condition: service_healthy
 
+  logstash:
+    image: docker.elastic.co/logstash/logstash:9.6.0
+    profiles: [observability]
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 768m
+    environment:
+      LS_JAVA_OPTS: -Xms256m -Xmx256m
+      ELASTICSEARCH_URL: ${ELASTICSEARCH_URL:-}
+      LOGSTASH_WRITER_PASSWORD: ${LOGSTASH_WRITER_PASSWORD:-}
+    volumes:
+      - ./infra/elk/logstash.conf:/usr/share/logstash/pipeline/logstash.conf:ro
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:9.6.0
+    profiles: [observability]
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 200m
+    user: root
+    command: filebeat -e --strict.perms=false
+    environment:
+      LOGSTASH_HOST: ${LOGSTASH_HOST:-}
+    volumes:
+      - ./infra/elk/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - filebeat-data:/usr/share/filebeat/data
+
 configs:
   create-tenant-role:
     file: ./infra/postgres/create-tenant-role.sql
@@ -339,3 +371,4 @@ volumes:
   rabbitmq-log:
     driver: local
   elasticsearch-data:
+  filebeat-data:

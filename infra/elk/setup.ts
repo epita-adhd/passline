@@ -102,7 +102,6 @@ await call('PUT', `${ELASTICSEARCH_URL}/_security/user/passline`, {
   password: KIBANA_USER_PASSWORD,
   roles: ['editor'],
 });
-// Last: nothing can be written before the template above exists
 await call('PUT', `${ELASTICSEARCH_URL}/_security/user/logstash_writer`, {
   password: LOGSTASH_WRITER_PASSWORD,
   roles: ['logstash_writer'],
