@@ -6,6 +6,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { migrations } from './migrations';
 import { CorrelationModule, ErrorsModule, HealthModule } from '@epita-adhd/nest-observability';
 import { EventOutboxModule } from '@epita-adhd/nest-transport';
+import { TenantsModule } from './tenants/tenants.module';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { EventOutboxModule } from '@epita-adhd/nest-transport';
     TenantDatabaseModule,
     HealthModule.forRoot(),
     EventOutboxModule.register(),
+    TenantsModule,
   ],
   controllers: [IdentityController],
   providers: [IdentityService],
