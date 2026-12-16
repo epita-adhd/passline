@@ -11,13 +11,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import {
-  CustomTransportStrategy,
-  EventPattern,
-  Payload,
-  RmqContext,
-  Server,
-} from '@nestjs/microservices';
+import { EventPattern, Payload, RmqContext, RpcException, ServerRMQ } from '@nestjs/microservices';
 import { Outbox } from '@nestjs/outbox';
 import { ClsService } from 'nestjs-cls';
 import { Logger as JsonLogger } from 'nestjs-pino';
@@ -25,6 +19,7 @@ import type { EntityManager } from 'typeorm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EventPublisher } from '../../publisher';
 import { AckInterceptor } from '../ack-interceptor';
+import { rabbitMqOptions } from '../consumer.options';
 import { eventContextHook } from './event-context.hook';
 
 const TENANT_ID = '7f0c3c1e-6c1f-4d63-9a43-0f6f3a3b1a11';
@@ -40,9 +35,12 @@ interface TestEvent {
   payload?: { tenantId?: string; delay?: number; fail?: boolean };
 }
 
-class RefusingGuard implements CanActivate {
-  canActivate(): boolean {
-    throw new Error('not allowed');
+/** What the guard does with the next event. */
+let guard: () => boolean;
+
+class TestGuard implements CanActivate {
+  canActivate() {
+    return guard();
   }
 }
 
@@ -66,7 +64,7 @@ class TestController {
     });
   }
 
-  @UseGuards(RefusingGuard)
+  @UseGuards(TestGuard)
   @EventPattern(EVENT_TYPES.ORDER_EXPIRED)
   onOrderExpired(@Payload() _event: TestEvent) {}
 }
@@ -78,21 +76,15 @@ class TestController {
 })
 class TestModule {}
 
-/** Stands in for RabbitMQ: the tests hand it the messages. */
-class InMemoryServer extends Server implements CustomTransportStrategy {
-  listen(callback: () => void) {
+/** Nest's RabbitMQ server, without the connection: the tests hand it the messages. */
+class OfflineServer extends ServerRMQ {
+  async listen(callback: () => void) {
     callback();
   }
-  close() {}
-  on() {
-    return undefined as never;
-  }
-  unwrap() {
-    return undefined as never;
-  }
+  async close() {}
 }
 
-const server = new InMemoryServer();
+const server = new OfflineServer(rabbitMqOptions('booking').options!);
 let app: INestApplication;
 
 beforeAll(async () => {
@@ -125,6 +117,10 @@ function newEvent(payload: TestEvent['payload'] = {}) {
   };
 }
 
+function fail(error: Error): never {
+  throw error;
+}
+
 function idsOf(event: TestEvent) {
   return {
     correlationId: event.correlationId,
@@ -140,10 +136,11 @@ async function deliver(event: TestEvent | null, type: EventType = EVENT_TYPES.OR
   const ended = () => lines.filter(({ msg }) => /^event (completed|errored)$/.test(msg)).length;
   const before = ended();
 
+  // A copy: the server replaces the methods of the channel it is given
   await server.handleEvent(
     type,
     { pattern: type, data: event },
-    new RmqContext([{}, channel, type])
+    new RmqContext([{}, { ...channel }, type])
   );
   await vi.waitFor(() => expect(ended()).toBeGreaterThan(before));
 
@@ -209,22 +206,35 @@ describe('handling an event', () => {
         err: expect.objectContaining({ type: 'Error', message: 'no stock' }),
       }),
     ]);
+    // Nest's own line for the exception
+    await vi.waitFor(() => expect(lines.filter(({ level }) => level === 'error')).toHaveLength(2));
     expect(JSON.stringify(lines)).not.toContain('TypeError');
     expect(channel.nack).toHaveBeenCalledTimes(1);
     expect(channel.ack).not.toHaveBeenCalled();
   });
 
-  it('logs an event refused by a guard, with its IDs', async () => {
+  it.each<[string, () => boolean, string]>([
+    ['returns false', () => false, 'Event rejected: Forbidden resource'],
+    [
+      'throws an RpcException',
+      () => fail(new RpcException('not allowed')),
+      'Event rejected: not allowed',
+    ],
+    ['throws another error', () => fail(new Error('not allowed')), 'not allowed'],
+  ])('logs and rejects an event when a guard %s', async (_case, refuse, message) => {
+    guard = refuse;
     const event = newEvent();
-    await deliver(event, EVENT_TYPES.ORDER_EXPIRED);
+    const channel = await deliver(event, EVENT_TYPES.ORDER_EXPIRED);
 
     expect(linesWith('event errored')).toEqual([
       expect.objectContaining({
         ...idsOf(event),
         event: 'order.expired',
-        err: expect.objectContaining({ message: 'not allowed' }),
+        err: expect.objectContaining({ message }),
       }),
     ]);
+    await vi.waitFor(() => expect(channel.nack).toHaveBeenCalledTimes(1));
+    expect(channel.ack).not.toHaveBeenCalled();
   });
 
   it('does not mix the IDs of two events handled at the same time', async () => {

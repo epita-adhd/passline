@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { TENANT_ID_KEY } from '@epita-adhd/contracts';
 import {
+  ConsoleLogger,
   Controller,
   Get,
   INestApplication,
@@ -15,7 +16,8 @@ import { Logger as JsonLogger } from 'nestjs-pino';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CorrelationModule } from '../correlation';
 import { ErrorsModule } from '../errors';
-import { LoggingModule } from './logging.module';
+import { LoggingModule, exitOnStartupError } from './logging.module';
+import { TypeOrmLogger } from './typeorm-logger';
 
 const CORRELATION_ID = '3b241101-e2bb-4255-8caf-4136c566a962';
 const TENANT_ID = '7f0c3c1e-6c1f-4d63-9a43-0f6f3a3b1a11';
@@ -24,7 +26,10 @@ const lines: any[] = [];
 const stream = { write: (line: string) => void lines.push(JSON.parse(line)) };
 
 /** Like a TypeORM error, which carries the values of the failed query. */
-const sqlError = () => Object.assign(new Error('insert failed'), { parameters: ['hash123'] });
+const sqlError = () =>
+  Object.assign(new Error('insert failed', { cause: new Error('connection lost') }), {
+    parameters: ['hash123'],
+  });
 
 @Controller()
 class TestController {
@@ -41,9 +46,19 @@ class TestController {
     throw sqlError();
   }
 
+  @Get('crash-string')
+  crashString() {
+    throw 'no stock';
+  }
+
   @Get('log-error')
   logError() {
-    this.logger.error({ err: sqlError() }, 'Insert failed');
+    this.logger.error({ err: sqlError(), error: sqlError() }, 'Insert failed');
+  }
+
+  @Get('log-no-error')
+  logNoError() {
+    this.logger.error({ err: null, error: 'no stock' }, 'Not an error');
   }
 
   @Get('secrets')
@@ -55,7 +70,9 @@ class TestController {
 
   @Get('unsupported')
   unsupported() {
-    this.logger.log({ url: new URL('http://booking:3000'), password: 'leak' }, 'Calling booking');
+    const url = new URL('http://booking:3000?code=leak');
+    const err = Object.assign(new Error('refused'), { url });
+    this.logger.log({ url, holdId: 'h1', password: 'leak', err }, 'Calling booking');
     return 'ok';
   }
 
@@ -194,12 +211,20 @@ describe('log lines', () => {
     expect(await response.json()).toMatchObject({ password: 'leak' });
   });
 
-  it('lose their extra fields, instead of throwing, when those cannot be checked', async () => {
+  it('lose only the fields that cannot be checked, instead of throwing', async () => {
     const response = await request('/unsupported');
 
     expect(response.status).toBe(200);
     const line = await lineWith('Calling booking');
-    expect(line).toMatchObject({ ...ids, level: 'info', fieldsDropped: true });
+    expect(line).toMatchObject({
+      ...ids,
+      level: 'info',
+      context: 'TestController',
+      holdId: 'h1',
+      password: '[HIDDEN]',
+      err: { message: 'refused' },
+      fieldsDropped: ['url'],
+    });
     expect(JSON.stringify(line)).not.toContain('leak');
   });
 
@@ -213,17 +238,128 @@ describe('log lines', () => {
     });
     const failure = await lineWith('GET /crash failed with 500');
     expect(failure.err.stack).toContain('insert failed');
+    expect(failure.err.stack).toContain('connection lost');
     expect(JSON.stringify(lines)).not.toContain('hash123');
   });
 
   it('keep only the type, message and stack of an error object', async () => {
     await request('/log-error');
 
-    expect((await lineWith('Insert failed')).err).toEqual({
+    const fields = {
       type: 'Error',
-      message: 'insert failed',
+      message: expect.stringContaining('insert failed'),
       stack: expect.stringContaining('insert failed'),
+    };
+    const line = await lineWith('Insert failed');
+    expect(line.err).toEqual(fields);
+    expect(line.error).toEqual(fields);
+  });
+
+  it('keep the reason when what was thrown or logged is not an error', async () => {
+    await request('/crash-string');
+    await request('/log-no-error');
+
+    const failure = await lineWith('GET /crash-string failed with 500');
+    expect(failure.err).toEqual({ message: 'no stock' });
+    const line = await lineWith('Not an error');
+    expect(line).toMatchObject({ err: { message: 'null' }, error: { message: 'no stock' } });
+  });
+});
+
+describe('logging something unusual', () => {
+  const frozenError = () => Object.freeze(new Error('frozen'));
+  const unreadableError = () =>
+    Object.defineProperty(new Error(), 'message', {
+      get() {
+        throw new Error('unreadable');
+      },
     });
+
+  it.each<[string, unknown[], object]>([
+    // What `fetch` rejects with on a timeout. `redact` throws on it.
+    [
+      'a timeout under any name',
+      [{ reason: new DOMException('too slow', 'TimeoutError'), holdId: 'h1' }, 'Odd'],
+      { msg: 'Odd', holdId: 'h1', reason: { message: 'too slow' } },
+    ],
+    ['an unsupported format argument', ['Odd %j', new URL('http://x.io')], { msg: 'Odd %j' }],
+    [
+      'a frozen error',
+      [{ err: frozenError(), reason: frozenError() }, 'Odd'],
+      { msg: 'Odd', err: { message: 'frozen' }, reason: { message: 'frozen' } },
+    ],
+    [
+      'an error that cannot be read',
+      [{ err: unreadableError() }, 'Odd'],
+      { msg: 'Odd', fieldsDropped: ['context', 'err'] },
+    ],
+  ])('writes the line, without throwing, for %s', (_case, args, expected) => {
+    const [message, ...rest] = args;
+    new Logger('Odd').warn(message, ...rest);
+
+    expect(lines).toEqual([expect.objectContaining({ level: 'warn' })]);
+    expect(lines[0]).toMatchObject(expected);
+  });
+
+  it('keeps the query values out, whatever the name of the error', () => {
+    new Logger('Odd').error({ reason: sqlError() }, 'Odd');
+
+    expect(lines[0].reason).toEqual({
+      type: 'Error',
+      message: expect.stringContaining('insert failed'),
+      stack: expect.stringContaining('connection lost'),
+    });
+  });
+});
+
+describe('a service that fails to start', () => {
+  it('logs why, then exits', () => {
+    const exit = vi.spyOn(process, 'exit').mockReturnValue(undefined as never);
+    exitOnStartupError(new Error('no broker'));
+
+    expect(lines).toEqual([
+      expect.objectContaining({
+        level: 'fatal',
+        msg: 'The service failed to start',
+        err: expect.objectContaining({ message: 'no broker' }),
+      }),
+    ]);
+    expect(exit).toHaveBeenCalledWith(1);
+    exit.mockRestore();
+  });
+
+  it('logs why in JSON and at once, although `main.ts` has not set the logger yet', async () => {
+    let linesWhileStarting = 0;
+
+    @Module({
+      imports: [LoggingModule.forRoot({ service: 'test', stream })],
+      providers: [
+        {
+          provide: 'DATABASE',
+          useFactory: async () => {
+            await new Promise((resolve) => setTimeout(resolve, 10));
+            new TypeOrmLogger().logMigration('Migration "AddHolds" failed, error: no table');
+            linesWhileStarting = lines.length;
+            throw sqlError();
+          },
+        },
+      ],
+    })
+    class FailingModule {}
+
+    // As in a new process, where no app has set its logger
+    Logger.overrideLogger(new ConsoleLogger());
+    await expect(
+      NestFactory.create(FailingModule, { bufferLogs: true, abortOnError: false })
+    ).rejects.toThrow('insert failed');
+    expect(linesWhileStarting).toBeGreaterThan(0);
+
+    expect(await lineWith('Migration "AddHolds" failed, error: no table')).toMatchObject({
+      level: 'error',
+      context: 'TypeORM',
+    });
+    expect((await lineWith('insert failed')).err.stack).toContain('insert failed');
+    expect(JSON.stringify(lines)).not.toContain('hash123');
   });
 });
 
@@ -232,6 +368,14 @@ describe('request lines', () => {
     await request('/wait', { signal: AbortSignal.timeout(50) }).catch(() => undefined);
 
     expect(await lineWith('request aborted')).toMatchObject({ ...ids, status: null });
+  });
+
+  it('have no route when the URL matches none', async () => {
+    await request('/unknown');
+    const line = await lineWith('request completed');
+
+    expect(line).toMatchObject({ path: '/unknown', status: 404 });
+    expect(line).not.toHaveProperty('route');
   });
 
   it('are not written for health checks', async () => {

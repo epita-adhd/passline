@@ -77,6 +77,8 @@ export class ApiRequestService {
       headers['Content-Type'] = 'application/json';
     }
 
+    // Not in the `try`: a body that cannot be sent is a bug here, not a service being down
+    const requestBody = body === undefined ? undefined : JSON.stringify(body);
     let response: Response;
     let responseText: string;
 
@@ -84,14 +86,16 @@ export class ApiRequestService {
       response = await fetch(url, {
         method,
         headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: requestBody,
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
       responseText = await response.text();
     } catch (error) {
-      // Without the query string, which may hold a secret
-      this.logger.error(`${method} ${url.split('?')[0]} got no response: ${String(error)}`);
-      throw this.toNoResponseException(error);
+      const { name, cause } = error as Error & { cause?: { code?: string } };
+
+      // Without the query string, which may hold a secret. The message of `error` can repeat it.
+      this.logger.error(`${method} ${url.split('?')[0]} got no response: ${cause?.code ?? name}`);
+      throw this.toNoResponseException(name, cause);
     }
 
     if (!response.ok) {
@@ -107,14 +111,12 @@ export class ApiRequestService {
   }
 
   /** The messages stay vague on purpose: internal URLs must not reach the client. */
-  private toNoResponseException(error: unknown): HttpException {
-    const timedOut = (error as Error).name === 'TimeoutError';
-
-    if (timedOut) {
-      return new GatewayTimeoutException('A service did not respond in time', { cause: error });
+  private toNoResponseException(errorName: string, cause: unknown): HttpException {
+    if (errorName === 'TimeoutError') {
+      return new GatewayTimeoutException('A service did not respond in time', { cause });
     }
 
-    return new ServiceUnavailableException('A service is unavailable', { cause: error });
+    return new ServiceUnavailableException('A service is unavailable', { cause });
   }
 
   /** Reads `detail` from the Problem Details body sent by the other service. */

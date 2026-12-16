@@ -53,6 +53,7 @@ All six domain services (`identity`, `catalog`, `booking`, `payments`, `ticketin
 ```ts
 @Module({
   imports: [
+    LoggingModule.forRoot({ service: 'booking' }),
     CorrelationModule,
     ErrorsModule,
     TypeOrmModule.forRoot({/* ... */}),
@@ -67,7 +68,8 @@ Import it once only. It registers the scheduler, and importing it twice runs eve
 **2. Start the consumer** in `main.ts`, before `app.listen`:
 
 ```ts
-const app = await NestFactory.create(BookingModule);
+const app = await NestFactory.create(BookingModule, { bufferLogs: true });
+app.useLogger(app.get(Logger)); // `Logger` from nestjs-pino
 await startEventConsumer(app, 'booking'); // the service name, same as its EventProducer
 await app.listen(process.env.PORT ?? 3000);
 ```

@@ -10,11 +10,13 @@ import { eventContextHook } from './event-context';
  * Starts the RabbitMQ side of a service: creates its dead-letter queue and the
  * unroutable queue, connects its queue to the events exchange, and acks every
  * message once its handler has finished (`AckInterceptor`, applied to all handlers,
- * so a handler cannot forget it). Handlers run with the correlation ID and tenant of
- * their event (`eventContextHook`), which needs `CorrelationModule`. Call it in `main.ts` before `app.listen`.
+ * so a handler cannot forget it). Handlers run with the correlation ID, causation ID and
+ * tenant of their event (`eventContextHook`), which needs `CorrelationModule`. Call it in
+ * `main.ts` before `app.listen`.
  *
  * @example
- * const app = await NestFactory.create(BookingModule);
+ * const app = await NestFactory.create(BookingModule, { bufferLogs: true });
+ * app.useLogger(app.get(Logger)); // `Logger` from nestjs-pino
  * await startEventConsumer(app, 'booking');
  * await app.listen(process.env.PORT ?? 3000);
  */

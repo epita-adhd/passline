@@ -8,8 +8,9 @@ import {
   tenantIdSchema,
 } from '@epita-adhd/contracts';
 import type { PreRequestHook } from '@nestjs/common';
+import { RpcException } from '@nestjs/microservices';
 import type { ClsService } from 'nestjs-cls';
-import { Observable } from 'rxjs';
+import { Observable, catchError } from 'rxjs';
 import { z } from 'zod';
 
 type ReceivedEvent = Partial<EventEnvelope<{ tenantId?: unknown } | null>> | null | undefined;
@@ -37,7 +38,16 @@ export function eventContextHook(cls: ClsService): PreRequestHook {
         cls.set(CAUSATION_ID_KEY, z.uuid().safeParse(event?.eventId).data);
         cls.set(TENANT_ID_KEY, tenantIdSchema.safeParse(event?.payload?.tenantId).data);
 
-        return next().subscribe(subscriber);
+        return next().pipe(catchError(rethrowForNack)).subscribe(subscriber);
       })
     );
+}
+
+/**
+ * A guard runs before `AckInterceptor`, so Nest is what rejects the event it refuses
+ * (`nackOnInternalError`). Nest skips that for an `RpcException`, which is also what a
+ * guard returning `false` becomes, and the message would never be settled.
+ */
+function rethrowForNack(error: unknown): never {
+  throw error instanceof RpcException ? new Error('Event rejected', { cause: error }) : error;
 }

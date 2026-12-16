@@ -65,8 +65,19 @@ class TestController {
 
   @Get('call/unreachable')
   callUnreachable() {
-    // nothing listens on port 1
-    return this.apiRequest.get('http://127.0.0.1:1/reset?code=abc');
+    // nothing listens on this port
+    return this.apiRequest.get('http://127.0.0.1:65535/reset?code=abc');
+  }
+
+  @Get('call/unserializable')
+  callUnserializable() {
+    return this.apiRequest.post(`${baseUrl}/echo`, { amount: 10n });
+  }
+
+  @Get('call/malformed')
+  callMalformed() {
+    // what a service URL missing from the configuration gives
+    return this.apiRequest.get('/reset?code=abc');
   }
 }
 
@@ -109,6 +120,11 @@ function request(path: string, headers: Record<string, string> = {}) {
   });
 }
 
+/** What pino writes for an error. */
+function errWithCause(err: Error | undefined): string {
+  return err ? `${err.stack} ${errWithCause(err.cause as Error | undefined)}` : '';
+}
+
 describe('ApiRequestService', () => {
   it('sends the correlation ID and the body to the other service', async () => {
     const response = await request('/call/echo');
@@ -147,15 +163,25 @@ describe('ApiRequestService', () => {
     expect(response.status).toBe(503);
   });
 
-  it('leaves the query string out of the log, since it may hold a secret', async () => {
+  it.each([
+    ['unreachable', 'GET http://127.0.0.1:65535/reset got no response: ECONNREFUSED'],
+    ['malformed', 'GET /reset got no response: ERR_INVALID_URL'],
+  ])('leaves the query string of an %s URL out of the log', async (route, message) => {
     const error = vi.spyOn(Logger.prototype, 'error');
-    await request('/call/unreachable');
+    await request(`/call/${route}`);
 
-    expect(error).toHaveBeenCalledWith(
-      expect.stringMatching(/^GET http:\/\/127\.0\.0\.1:1\/reset got no response/)
-    );
-    expect(JSON.stringify(error.mock.calls)).not.toContain('abc');
+    expect(error).toHaveBeenCalledWith(message);
+    // The error filter logs the exception too, with the message and stack of its causes
+    for (const [logged] of error.mock.calls) {
+      expect(errWithCause((logged as { err?: Error }).err)).not.toContain('abc');
+    }
     error.mockRestore();
+  });
+
+  it('does not blame the other service for a body that cannot be sent', async () => {
+    const response = await request('/call/unserializable');
+
+    expect(response.status).toBe(500);
   });
 
   it('answers 504 when the other service takes more than 3 seconds', async () => {

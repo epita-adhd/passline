@@ -9,6 +9,12 @@ describe('maskEmails', () => {
     ['/users/bob%40x.io', '/users/b***%40x.io'],
     ['<first.last+tag@mail.example.co.uk>', '<f***@mail.example.co.uk>'],
     ['bob@x.io,al@y.fr', 'b***@x.io,a***@y.fr'],
+    ['josé@example.com', 'j***@example.com'],
+    ['élodie@münchen.de', 'é***@münchen.de'],
+    ["o'brien@x.io", 'o***@x.io'],
+    ["email = 'bob@x.io'", "email = 'b***@x.io'"],
+    ['/users/bob%2Btag%40x.io', '/users/b***%40x.io'],
+    ['/users/jos%C3%A9%40x.io', '/users/j***%40x.io'],
   ])('masks the address in "%s"', (text, expected) => {
     expect(mask(text)).toBe(expected);
   });
