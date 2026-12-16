@@ -280,6 +280,49 @@ services:
       retries: 10
       start_period: 20s
 
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.6.0
+    profiles: [observability]
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 1536m
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: 'true'
+      xpack.security.http.ssl.enabled: 'false'
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:-}
+      # The default limits are percentages: a disk that is 85% full would stop the logs
+      cluster.routing.allocation.disk.watermark.low: 3gb
+      cluster.routing.allocation.disk.watermark.high: 2gb
+      cluster.routing.allocation.disk.watermark.flood_stage: 1gb
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -fs -u "elastic:$$ELASTIC_PASSWORD" http://localhost:9200']
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  # Creates what Elasticsearch needs, then stops
+  elk-setup:
+    image: node:24-alpine
+    profiles: [observability]
+    restart: 'no'
+    logging: *logging
+    command: node /setup.ts
+    environment:
+      ELASTICSEARCH_URL: ${ELASTICSEARCH_URL:-}
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:-}
+      KIBANA_SYSTEM_PASSWORD: ${KIBANA_SYSTEM_PASSWORD:-}
+      LOGSTASH_WRITER_PASSWORD: ${LOGSTASH_WRITER_PASSWORD:-}
+      KIBANA_USER_PASSWORD: ${KIBANA_USER_PASSWORD:-}
+    volumes:
+      - ./infra/elk/setup.ts:/setup.ts:ro
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
 configs:
   create-tenant-role:
     file: ./infra/postgres/create-tenant-role.sql
@@ -295,3 +338,4 @@ volumes:
     driver: local
   rabbitmq-log:
     driver: local
+  elasticsearch-data:
