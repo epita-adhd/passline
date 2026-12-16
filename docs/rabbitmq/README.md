@@ -74,7 +74,7 @@ async function bootstrap() {
   await startEventConsumer(app, 'booking'); // the service name, same as its EventProducer
   await app.listen(process.env.PORT ?? 3000);
 }
-bootstrap().catch(exitOnStartupError); // logs why, e.g. RabbitMQ is down
+void bootstrap().catch(exitOnStartupError); // logs why, e.g. RabbitMQ is down
 ```
 
 The queue name is the service name, so all replicas of a service share one queue and each message goes to one replica. A service that only publishes still calls `startEventConsumer`: it creates the queues so events sent to it are never dropped.

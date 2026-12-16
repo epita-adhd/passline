@@ -71,7 +71,7 @@ export class LoggingModule {
  * Otherwise Node prints the error itself, as plain text.
  *
  * @example
- * bootstrap().catch(exitOnStartupError);
+ * void bootstrap().catch(exitOnStartupError);
  */
 export function exitOnStartupError(err: unknown): void {
   new Logger('Bootstrap').fatal({ err }, 'The service failed to start');
