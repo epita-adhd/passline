@@ -48,8 +48,10 @@ The queue is bound by `@EventPattern` routing keys at start-up. Check, in the ma
 
 ## Logging and tracing
 
-- `EventPublisher` logs `[<correlationId>] saved <type> (<eventId>)` when an event is saved.
-- Every envelope carries `correlationId` (same for everything one user action triggers) and `causationId` (the event that directly led to this one). Search the logs of all services for the correlation ID to follow a flow. Handlers that publish must pass `correlationId` and `causationId` ([publishing](./publishing.md#publishing-from-an-event-handler)).
+- Services log one JSON line per entry, with the `correlationId`, `causationId`, `tenantId` and `userId` of the request or event being handled.
+- `EventPublisher` logs `saved <type> (<eventId>)` when an event is saved.
+- Each handled event ends with an `event completed` or `event errored` line, with its type (`event`), `handler` and `durationMs`. Its `causationId` is the `eventId` of that event. A failed event also has a second error line, written by Nest.
+- Every envelope carries `correlationId` (same for everything one user action triggers) and `causationId` (the event that directly led to this one). Both are filled in automatically, also when a handler publishes. Search the logs of all services for the correlation ID to follow a flow.
 
 ## Testing
 

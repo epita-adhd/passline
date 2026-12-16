@@ -1,11 +1,14 @@
 import { NestFactory } from '@nestjs/core';
+import { Logger } from 'nestjs-pino';
 import { setupApiDocs } from '@app/api-docs';
+import { exitOnStartupError } from '@epita-adhd/nest-observability';
 import { AppModule } from './app.module';
 import { localOnly } from './docs/local-only';
 import { SERVICES } from './status/services';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  app.useLogger(app.get(Logger));
   app.enableShutdownHooks();
   // Must come before setupApiDocs, or the docs are served without this check
   app.use('/docs', localOnly);
@@ -22,4 +25,4 @@ async function bootstrap() {
   });
   await app.listen(process.env.PORT ?? 3000);
 }
-void bootstrap();
+void bootstrap().catch(exitOnStartupError);

@@ -14,7 +14,7 @@ export class TenantContext {
 
   /**
    * Runs `work` as this tenant. For code that has no request to read the tenant from,
-   * such as an event consumer or a scheduled job.
+   * such as a scheduled job. Event handlers already run as the tenant of their event.
    */
   run<T>(tenantId: TenantId, work: () => T): T {
     // A nested context inherits the parent's, so the correlation ID is kept

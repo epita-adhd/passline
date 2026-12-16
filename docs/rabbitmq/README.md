@@ -29,7 +29,7 @@ How services publish and receive domain events. The decision to use RabbitMQ is 
 
 - **Publishing is a database write.** `EventPublisher.publish` saves the event in the outbox table, in the same transaction as your data. A background relay sends it to RabbitMQ after the commit. Either both your data and the event exist, or neither does.
 - **Delivery is at least once**, so a handler can receive the same event twice. `EventInbox.process` makes the work run once.
-- **A handler that throws sends the message to the service's dead-letter queue.** It is never silently lost, and never retried in a loop.
+- **A handler that throws, or a guard that refuses the event, sends the message to the service's dead-letter queue.** It is never silently lost, and never retried in a loop.
 
 ## The pieces
 
@@ -53,9 +53,10 @@ All six domain services (`identity`, `catalog`, `booking`, `payments`, `ticketin
 ```ts
 @Module({
   imports: [
+    LoggingModule.forRoot({ service: 'booking' }),
     CorrelationModule,
     ErrorsModule,
-    TypeOrmModule.forRoot({/* ... */}),
+    TypeOrmModule.forRoot({ /* ... */ logger: new TypeOrmLogger() }),
     EventOutboxModule.register(),
   ],
 })
@@ -67,9 +68,13 @@ Import it once only. It registers the scheduler, and importing it twice runs eve
 **2. Start the consumer** in `main.ts`, before `app.listen`:
 
 ```ts
-const app = await NestFactory.create(BookingModule);
-await startEventConsumer(app, 'booking'); // the service name, same as its EventProducer
-await app.listen(process.env.PORT ?? 3000);
+async function bootstrap() {
+  const app = await NestFactory.create(BookingModule, { bufferLogs: true });
+  app.useLogger(app.get(Logger)); // `Logger` from nestjs-pino
+  await startEventConsumer(app, 'booking'); // the service name, same as its EventProducer
+  await app.listen(process.env.PORT ?? 3000);
+}
+void bootstrap().catch(exitOnStartupError); // logs why, e.g. RabbitMQ is down
 ```
 
 The queue name is the service name, so all replicas of a service share one queue and each message goes to one replica. A service that only publishes still calls `startEventConsumer`: it creates the queues so events sent to it are never dropped.

@@ -1,10 +1,13 @@
 import { NestFactory } from '@nestjs/core';
+import { Logger } from 'nestjs-pino';
 import { setupApiDocs } from '@app/api-docs';
+import { exitOnStartupError } from '@epita-adhd/nest-observability';
 import { startEventConsumer } from '@epita-adhd/nest-transport';
 import { IdentityModule } from './identity.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(IdentityModule);
+  const app = await NestFactory.create(IdentityModule, { bufferLogs: true });
+  app.useLogger(app.get(Logger));
 
   app.enableShutdownHooks();
   setupApiDocs(app, 'identity');
@@ -12,4 +15,4 @@ async function bootstrap() {
 
   await app.listen(process.env.PORT ?? 3000);
 }
-void bootstrap();
+void bootstrap().catch(exitOnStartupError);

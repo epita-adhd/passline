@@ -45,7 +45,7 @@ The header name and the tenant id schema (`TENANT_ID_HEADER`, `TENANT_ID_KEY`, `
 
 ## Setting up a service
 
-Nothing uses the package yet. Use this as a checklist for the first service that needs it.
+All six domain services already follow this, and the gateway imports `TenantContextModule`, so it also answers 400 to a malformed `X-Tenant-Id`. Use it as a checklist for a new service.
 
 **1. Add the dependency.** In `backend/package.json` add `"@epita-adhd/nest-tenancy": "*"`, and add `-w @epita-adhd/nest-tenancy` to the package build list in `backend/Dockerfile` (it only builds the packages the backend depends on).
 
@@ -54,9 +54,10 @@ Nothing uses the package yet. Use this as a checklist for the first service that
 ```ts
 @Module({
   imports: [
+    LoggingModule.forRoot({ service: 'catalog' }),
     CorrelationModule,
     ErrorsModule,
-    TypeOrmModule.forRoot({/* ... */}),
+    TypeOrmModule.forRoot({ /* ... */ logger: new TypeOrmLogger() }),
     TenantDatabaseModule, // includes TenantContextModule
     EventOutboxModule.register(),
   ],
@@ -70,7 +71,7 @@ A service that only needs to read the tenant (no tenant-scoped tables) can impor
 
 ```yaml
 catalog-db:
-  image: postgres:13.2-alpine
+  image: postgres:17-alpine
   configs:
     - source: create-tenant-role
       target: /docker-entrypoint-initdb.d/create-tenant-role.sql

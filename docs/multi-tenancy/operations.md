@@ -56,7 +56,7 @@ Run as the superuser without these two lines, `SELECT * FROM venues` shows every
 | A request sees the rows of every tenant                                     | The code reached the table outside `TenantDatabase.transaction` (a plain repository, the `DataSource`, a query builder), or on a table with no policy.       |
 | `invalid input syntax for type uuid: ""`                                    | A policy or default uses `current_setting(...)::uuid` without `NULLIF(..., '')`. Use the [template](./migrations.md#why-the-tenant-expression-has-a-nullif). |
 | `new row violates row-level security policy`                                | The code wrote a `tenant_id` other than the active tenant. Leave `tenantId` unset.                                                                           |
-| `400 A tenant is required`                                                  | The request has no `X-Tenant-Id`, or the code runs outside a request and did not use `TenantContext.run`.                                                    |
+| `400 A tenant is required`                                                  | The request has no `X-Tenant-Id`, the event has no `tenantId` in its payload, or a job did not use `TenantContext.run`.                                      |
 | `duplicate key value violates unique constraint` for another tenant's value | A unique constraint without `tenant_id`. Make it `UNIQUE (tenant_id, ...)` in a new migration.                                                               |
 
 ## Testing

@@ -50,12 +50,14 @@ A repository injected with `@InjectRepository(VenueEntity)`, or a call on the `D
 
 ### Reading the tenant id
 
-When you need the id itself, for a log line or an event payload, inject `TenantContext`:
+When you need the id itself, for an event payload for example, inject `TenantContext`:
 
 ```ts
 const tenantId = this.tenantContext.require(); // throws 400 if there is none
 const maybe = this.tenantContext.get(); // undefined for a platform-wide request
 ```
+
+Log lines already carry the `tenantId`, so don't add it to them.
 
 ## Publishing events in the same transaction
 
@@ -79,24 +81,30 @@ Put the `tenantId` in the payload of any event that another service must handle 
 
 ## Outside a request: events and jobs
 
-An event handler or a scheduled job has no `X-Tenant-Id` header. Set the tenant yourself with `TenantContext.run`. Everything started inside it, including `TenantDatabase.transaction`, uses that tenant:
+An event handler has no `X-Tenant-Id` header, but it runs with the tenant of its event when the payload has a `tenantId`. Everything in it, including `TenantDatabase.transaction`, uses that tenant:
 
 ```ts
 @EventPattern(EVENT_TYPES.EVENT_CANCELLED)
 async onEventCancelled(@Payload() event: EventEnvelope<{ tenantId: string; eventId: string }>) {
-  await this.tenantContext.run(event.payload.tenantId, () =>
-    this.tenantDatabase.transaction((manager) =>
-      this.inbox.process(manager, 'booking.event-cancelled', event, () =>
-        this.orders.cancelAllFor(manager, event.payload.eventId),
-      ),
+  await this.tenantDatabase.transaction((manager) =>
+    this.inbox.process(manager, 'booking.event-cancelled', event, () =>
+      this.orders.cancelAllFor(manager, event.payload.eventId),
     ),
   );
 }
 ```
 
-`run` keeps the correlation ID of the surrounding context, if there is one. The inbox record is written through the same `manager`, so it commits with your changes, as in [Receiving events](../rabbitmq/consuming.md).
+The inbox record is written through the same `manager`, so it commits with your changes, as in [Receiving events](../rabbitmq/consuming.md).
 
 The tenant comes from the event, which another of our services published, so it is trusted. Never take a tenant id from a source a user controls without checking it.
+
+A scheduled job has no tenant. Set it yourself with `TenantContext.run`, which keeps the correlation ID of the surrounding context, if there is one:
+
+```ts
+await this.tenantContext.run(tenantId, () =>
+  this.tenantDatabase.transaction((manager) => this.orders.expireHolds(manager))
+);
+```
 
 ## Platform-wide requests
 

@@ -21,6 +21,9 @@ export class ProblemDetailsFilter implements ExceptionFilter {
   constructor(private readonly cls: ClsService) {}
 
   catch(exception: unknown, host: ArgumentsHost) {
+    // A failed event has no response to write. Nest then handles the error itself.
+    if (host.getType() !== 'http') return;
+
     const request = host.switchToHttp().getRequest<Request>();
     const response = host.switchToHttp().getResponse<Response>();
 
@@ -30,10 +33,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
 
     // 4xx are the caller's mistakes. 5xx are ours, so they are logged.
     if (status >= 500) {
-      this.logger.error(
-        `[${correlationId}] ${request.method} ${path} failed with ${status}`,
-        exception instanceof Error ? exception.stack : String(exception)
-      );
+      this.logger.error({ err: exception }, `${request.method} ${path} failed with ${status}`);
     }
 
     const problem: ProblemDetails = {
