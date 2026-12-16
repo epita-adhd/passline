@@ -7,10 +7,10 @@ import {
   USER_ID_KEY,
   tenantIdSchema,
 } from '@epita-adhd/contracts';
-import { DynamicModule, Module } from '@nestjs/common';
+import { DynamicModule, ExecutionContext, Module } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { ClsServiceManager } from 'nestjs-cls';
-import { LoggerModule } from 'nestjs-pino';
+import { LoggerModule, type MicroserviceParams, getRpcInfo } from 'nestjs-pino';
 import { type DestinationStream, stdTimeFunctions } from 'pino';
 import type { Options } from 'pino-http';
 import { maskEmails } from './mask-emails';
@@ -43,7 +43,12 @@ export class LoggingModule {
 
     return {
       module: LoggingModule,
-      imports: [LoggerModule.forRoot({ pinoHttp: stream ? [options, stream] : options })],
+      imports: [
+        LoggerModule.forRoot({
+          pinoHttp: stream ? [options, stream] : options,
+          microservice: eventLineOptions,
+        }),
+      ],
     };
   }
 }
@@ -83,6 +88,21 @@ function pinoOptions(service: string): Options<Request, Response> {
     customLogLevel: (_request, response) => (response.statusCode >= 500 ? 'error' : 'info'),
     autoLogging: { ignore: (request) => request.originalUrl.startsWith('/health/') },
   };
+}
+
+/** The line written once an event has been handled. Its payload is never logged. */
+const eventLineOptions: MicroserviceParams = {
+  quietRpcLogger: true,
+  quietResLogger: true,
+  genReqId: () => undefined as never,
+  customSuccessObject: (context, _result, value) => eventFields(context, value),
+  customErrorObject: (context, err, value) => ({ ...eventFields(context, value), err }),
+};
+
+function eventFields(context: ExecutionContext, value: object) {
+  const { pattern, handler } = getRpcInfo(context);
+
+  return { event: pattern, handler, durationMs: (value as { responseTime: number }).responseTime };
 }
 
 /** The IDs stored for the request or event being handled. Read again for every line. */

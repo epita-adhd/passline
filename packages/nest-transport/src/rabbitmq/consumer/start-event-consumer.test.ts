@@ -13,6 +13,7 @@ vi.mock('./dead-letter-queue', () => ({
 }));
 
 let app: {
+  get: ReturnType<typeof vi.fn>;
   useGlobalInterceptors: ReturnType<typeof vi.fn>;
   connectMicroservice: ReturnType<typeof vi.fn>;
   startAllMicroservices: ReturnType<typeof vi.fn>;
@@ -21,8 +22,12 @@ let app: {
 beforeEach(() => {
   calls.length = 0;
   app = {
+    get: vi.fn(),
     useGlobalInterceptors: vi.fn(() => void calls.push('global interceptor')),
-    connectMicroservice: vi.fn(() => void calls.push('connect')),
+    connectMicroservice: vi.fn(() => {
+      calls.push('connect');
+      return { registerPreRequestHook: vi.fn(() => void calls.push('event context')) };
+    }),
     startAllMicroservices: vi.fn(async () => void calls.push('start')),
   };
 });
@@ -36,6 +41,7 @@ describe('startEventConsumer', () => {
       'dead-letter booking',
       'global interceptor',
       'connect',
+      'event context',
       'start',
     ]);
   });
@@ -45,6 +51,8 @@ describe('startEventConsumer', () => {
 
     expect(app.connectMicroservice).toHaveBeenCalledWith(rabbitMqOptions('booking'), {
       inheritAppConfig: true,
+      // Otherwise Nest refuses the hook, with only a warning
+      deferInitialization: true,
     });
     expect(app.useGlobalInterceptors.mock.calls[0]?.[0]).toBeInstanceOf(AckInterceptor);
   });

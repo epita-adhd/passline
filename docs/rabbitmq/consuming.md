@@ -37,6 +37,8 @@ Checklist:
 - `EventInbox` is provided by `EventOutboxModule.register()`: inject it.
 - No `@Ctx()`, ack or nack code. Never ack by hand.
 
+The handler runs with the IDs of its event: the correlation ID, the `eventId` (as causation ID) and the tenant, if the payload has a `tenantId`. `Logger`, `EventPublisher` and `TenantDatabase` use them without any extra code.
+
 ## What happens to the message
 
 | Outcome of your handler                   | What the package does                                                                             |

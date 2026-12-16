@@ -21,6 +21,9 @@ export class ProblemDetailsFilter implements ExceptionFilter {
   constructor(private readonly cls: ClsService) {}
 
   catch(exception: unknown, host: ArgumentsHost) {
+    // A failed event has no response to write. Nest then handles the error itself.
+    if (host.getType() !== 'http') return;
+
     const request = host.switchToHttp().getRequest<Request>();
     const response = host.switchToHttp().getResponse<Response>();
 
