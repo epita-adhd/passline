@@ -1,3 +1,4 @@
+import { TenantDatabaseModule } from '@epita-adhd/nest-tenancy';
 import { Module } from '@nestjs/common';
 import { PaymentsController } from './payments.controller';
 import { PaymentsService } from './payments.service';
@@ -23,6 +24,7 @@ import { EventOutboxModule } from '@epita-adhd/nest-transport';
       migrations,
       migrationsRun: true,
     }),
+    TenantDatabaseModule,
     HealthModule.forRoot(),
     EventOutboxModule.register(),
   ],
