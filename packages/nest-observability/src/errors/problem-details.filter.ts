@@ -31,7 +31,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     // 4xx are the caller's mistakes. 5xx are ours, so they are logged.
     if (status >= 500) {
       this.logger.error(
-        `[${correlationId}] ${request.method} ${path} failed with ${status}`,
+        `${request.method} ${path} failed with ${status}`,
         exception instanceof Error ? exception.stack : String(exception)
       );
     }

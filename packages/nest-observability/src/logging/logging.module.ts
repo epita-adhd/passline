@@ -1,0 +1,114 @@
+import {
+  CAUSATION_ID_KEY,
+  CORRELATION_ID_HEADER,
+  CORRELATION_ID_KEY,
+  TENANT_ID_HEADER,
+  TENANT_ID_KEY,
+  USER_ID_KEY,
+  tenantIdSchema,
+} from '@epita-adhd/contracts';
+import { DynamicModule, Module } from '@nestjs/common';
+import type { Request, Response } from 'express';
+import { ClsServiceManager } from 'nestjs-cls';
+import { LoggerModule } from 'nestjs-pino';
+import { type DestinationStream, stdTimeFunctions } from 'pino';
+import type { Options } from 'pino-http';
+import { maskEmails } from './mask-emails';
+import { REDACT_PATHS } from './sensitive-fields';
+
+export interface LoggingOptions {
+  /** Name of the service, written on every line. */
+  service: string;
+  /** Where the lines go. Defaults to stdout; tests pass their own to read them. */
+  stream?: DestinationStream;
+}
+
+/**
+ * Makes a service log one JSON line per entry, with the IDs of the current request or
+ * event, and with sensitive fields hidden. Import once, in the root module, and use
+ * the logger in `main.ts`. The rest of the code keeps using Nest's `Logger`.
+ *
+ * @example
+ * // main.ts, with `Logger` from nestjs-pino
+ * const app = await NestFactory.create(BookingModule, { bufferLogs: true });
+ * app.useLogger(app.get(Logger));
+ *
+ * // anywhere else, with `Logger` from @nestjs/common
+ * this.logger.log({ holdId }, 'Hold created');
+ */
+@Module({})
+export class LoggingModule {
+  static forRoot({ service, stream }: LoggingOptions): DynamicModule {
+    const options = pinoOptions(service);
+
+    return {
+      module: LoggingModule,
+      imports: [LoggerModule.forRoot({ pinoHttp: stream ? [options, stream] : options })],
+    };
+  }
+}
+
+function pinoOptions(service: string): Options<Request, Response> {
+  return {
+    base: { service },
+    timestamp: stdTimeFunctions.isoTime,
+    formatters: { level: (label) => ({ level: label }) },
+    mixin: currentIds,
+    // Only these: a database error also carries the values of the failed query
+    serializers: { err: ({ type, message, stack }) => ({ type, message, stack }) },
+    redact: { paths: REDACT_PATHS, censor: '[HIDDEN]' },
+    hooks: {
+      streamWrite: maskEmails,
+      // `redact` throws on a few values, like a URL or a Buffer, and logging must never break its caller
+      logMethod(args, method) {
+        try {
+          method.apply(this, args);
+        } catch {
+          const message = args.find((arg) => typeof arg === 'string');
+          method.apply(this, [{ fieldsDropped: true }, message]);
+        }
+      },
+    },
+
+    // Without these, pino-http logs the headers of every request
+    quietReqLogger: true,
+    quietResLogger: true,
+    customSuccessObject: (request, response, { responseTime }) =>
+      requestFields(request, response, responseTime),
+    customErrorObject: (request, response, _error, { responseTime }) =>
+      requestFields(request, response, responseTime),
+
+    // The correlation ID already identifies the request
+    genReqId: () => undefined as never,
+    customLogLevel: (_request, response) => (response.statusCode >= 500 ? 'error' : 'info'),
+    autoLogging: { ignore: (request) => request.originalUrl.startsWith('/health/') },
+  };
+}
+
+/** The IDs stored for the request or event being handled. Read again for every line. */
+function currentIds() {
+  const cls = ClsServiceManager.getClsService();
+  const read = (key: string) => (cls.isActive() ? cls.get<string | undefined>(key) : null) ?? null;
+
+  return {
+    correlationId: read(CORRELATION_ID_KEY),
+    causationId: read(CAUSATION_ID_KEY),
+    tenantId: read(TENANT_ID_KEY),
+    userId: read(USER_ID_KEY),
+  };
+}
+
+function requestFields(request: Request, response: Response, durationMs: number) {
+  const tenantId = tenantIdSchema.safeParse(request.headers[TENANT_ID_HEADER.toLowerCase()]);
+
+  return {
+    // From the headers: the line of a request the client gave up on is written outside its context
+    correlationId: response.getHeader(CORRELATION_ID_HEADER) ?? null,
+    tenantId: tenantId.data ?? null,
+    method: request.method,
+    route: (request.route as { path?: string } | undefined)?.path,
+    path: request.originalUrl.split('?')[0],
+    status: response.writableFinished ? response.statusCode : null,
+    durationMs,
+  };
+}
