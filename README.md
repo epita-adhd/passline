@@ -57,3 +57,19 @@ npx changeset status --since=main
 ## API docs (Swagger)
 
 Run `docker compose up --build`, then open http://localhost/api/docs.
+
+## Reading the logs
+
+Every backend service writes one JSON line per log entry. `jq` makes them readable:
+
+```bash
+docker compose logs --no-log-prefix gateway | jq
+```
+
+To follow one user action through all services, search for its correlation ID. It is in the `X-Correlation-Id` header of every response, and in the body of every error:
+
+```bash
+docker compose logs --no-log-prefix | grep '^{.*<correlation-id>' | jq
+```
+
+How to write logs, and what must never be in them, is in the **Logging** note of [CLAUDE.md](./CLAUDE.md).

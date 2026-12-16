@@ -50,12 +50,14 @@ A repository injected with `@InjectRepository(VenueEntity)`, or a call on the `D
 
 ### Reading the tenant id
 
-When you need the id itself, for a log line or an event payload, inject `TenantContext`:
+When you need the id itself, for an event payload for example, inject `TenantContext`:
 
 ```ts
 const tenantId = this.tenantContext.require(); // throws 400 if there is none
 const maybe = this.tenantContext.get(); // undefined for a platform-wide request
 ```
+
+Log lines already carry the `tenantId`, so don't add it to them.
 
 ## Publishing events in the same transaction
 
