@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tenantStatusSchema } from './tenant';
+import { tenantStatusSchema } from './tenant-status';
 
 describe('tenantStatusSchema', () => {
   it.each(['active', 'frozen', 'disabled'])('accepts %s', (status) => {

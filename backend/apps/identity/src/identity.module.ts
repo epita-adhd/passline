@@ -7,6 +7,7 @@ import { migrations } from './migrations';
 import { CorrelationModule, ErrorsModule, HealthModule } from '@epita-adhd/nest-observability';
 import { EventOutboxModule } from '@epita-adhd/nest-transport';
 import { TenantsModule } from './tenants/tenants.module';
+import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { TenantsModule } from './tenants/tenants.module';
     HealthModule.forRoot(),
     EventOutboxModule.register(),
     TenantsModule,
+    UsersModule,
   ],
   controllers: [IdentityController],
   providers: [IdentityService],

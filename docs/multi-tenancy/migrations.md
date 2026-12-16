@@ -84,6 +84,8 @@ Attendee requests have no tenant, so they cannot use `TenantDatabase` (it requir
 
 **A table that is not tenant-scoped** (users, attendee data): none of the above. No `tenant_id`, no policy, and use a plain repository.
 
+**A table that points to a tenant but is read across tenants** (identity's `memberships`: which tenants a user belongs to, and with which role). It has a `tenant_id` column, but the default policy would hide every row when the auth code looks up a user's memberships, since no tenant is chosen yet. So treat it like a table that is not tenant-scoped: no policy, no grant to `passline_tenant`, a plain repository, and an entity that does not extend `TenantScopedEntity`. Its `tenant_id` is a normal foreign key, with `tenant_id` first in its unique constraint.
+
 ## Changing the rule later
 
 The policy lives in the migration that created it. To change it, add a new migration that drops and recreates the policy (`DROP POLICY tenant_isolation ON venues;` then `CREATE POLICY ...`). Never edit a migration that has already run anywhere.
