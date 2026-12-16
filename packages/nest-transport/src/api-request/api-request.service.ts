@@ -3,6 +3,9 @@ import {
   CORRELATION_ID_KEY,
   CorrelationId,
   ProblemDetails,
+  TENANT_ID_HEADER,
+  TENANT_ID_KEY,
+  TenantId,
 } from '@epita-adhd/contracts';
 import {
   GatewayTimeoutException,
@@ -20,7 +23,7 @@ type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 /**
  * The way for the gateway and the services to call each other over HTTP.
  *
- * - The correlation ID of the current request is sent along.
+ * - The correlation ID and the tenant of the current request are sent along.
  * - A call that takes longer than 3 seconds is aborted.
  * - Failures are thrown as Nest HTTP exceptions, so if the caller doesn't catch
  *   them, they reach its own client as a Problem Details response:
@@ -59,10 +62,15 @@ export class ApiRequestService {
 
   private async send<T>(method: HttpMethod, url: string, body?: unknown): Promise<T> {
     const correlationId = this.cls.get<CorrelationId | undefined>(CORRELATION_ID_KEY);
+    const tenantId = this.cls.get<TenantId | undefined>(TENANT_ID_KEY);
     const headers: Record<string, string> = {};
 
     if (correlationId) {
       headers[CORRELATION_ID_HEADER] = correlationId;
+    }
+
+    if (tenantId) {
+      headers[TENANT_ID_HEADER] = tenantId;
     }
 
     if (body !== undefined) {
@@ -81,7 +89,8 @@ export class ApiRequestService {
       });
       responseText = await response.text();
     } catch (error) {
-      this.logger.error(`[${correlationId}] ${method} ${url} got no response: ${String(error)}`);
+      // Without the query string, which may hold a secret
+      this.logger.error(`${method} ${url.split('?')[0]} got no response: ${String(error)}`);
       throw this.toNoResponseException(error);
     }
 
