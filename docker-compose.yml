@@ -355,6 +355,21 @@ services:
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
       - filebeat-data:/usr/share/filebeat/data
 
+  kibana:
+    image: docker.elastic.co/kibana/kibana:9.6.0
+    profiles: [observability]
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 1280m
+    environment:
+      ELASTICSEARCH_HOSTS: ${ELASTICSEARCH_URL:-}
+      ELASTICSEARCH_USERNAME: kibana_system
+      ELASTICSEARCH_PASSWORD: ${KIBANA_SYSTEM_PASSWORD:-}
+      TELEMETRY_OPTIN: 'false'
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
 configs:
   create-tenant-role:
     file: ./infra/postgres/create-tenant-role.sql
