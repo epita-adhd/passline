@@ -18,6 +18,8 @@ x-backend: &backend
   profiles: [core]
   restart: unless-stopped
   logging: *logging
+  mem_limit: 256m
+  pids_limit: 64
   labels:
     co.elastic.logs/enabled: 'true'
 
@@ -37,20 +39,29 @@ x-db: &db
   image: postgres:17-alpine
   profiles: [core]
   restart: unless-stopped
+  logging: *logging
+  mem_limit: 256m
+  pids_limit: 128
+  command: postgres -c shared_buffers=64MB
   configs:
     - source: create-tenant-role
       target: /docker-entrypoint-initdb.d/create-tenant-role.sql
   healthcheck:
     test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
-    interval: 5s
+    interval: 30s
     timeout: 3s
-    retries: 10
+    retries: 3
+    start_period: 30s
+    start_interval: 2s
 
 services:
   nginx:
     image: nginx:1.30.8
     profiles: [core]
     restart: unless-stopped
+    logging: *logging
+    mem_limit: 128m
+    pids_limit: 64
     ports:
       - 127.0.0.1:80:80
     volumes:
@@ -61,7 +72,7 @@ services:
 
   gateway:
     <<: *backend
-    command: node dist/apps/gateway/main.js
+    command: node --max-old-space-size=192 dist/apps/gateway/main.js
     # Only here: several services building the same image at once fail
     build:
       context: .
@@ -71,7 +82,7 @@ services:
 
   identity:
     <<: *backend
-    command: node dist/apps/identity/main.js
+    command: node --max-old-space-size=192 dist/apps/identity/main.js
     environment:
       POSTGRES_HOST: ${IDENTITY_POSTGRES_HOST}
       POSTGRES_PORT: ${IDENTITY_POSTGRES_PORT}
@@ -96,7 +107,7 @@ services:
 
   catalog:
     <<: *backend
-    command: node dist/apps/catalog/main.js
+    command: node --max-old-space-size=192 dist/apps/catalog/main.js
     environment:
       POSTGRES_HOST: ${CATALOG_POSTGRES_HOST}
       POSTGRES_PORT: ${CATALOG_POSTGRES_PORT}
@@ -121,7 +132,7 @@ services:
 
   booking:
     <<: *backend
-    command: node dist/apps/booking/main.js
+    command: node --max-old-space-size=192 dist/apps/booking/main.js
     environment:
       POSTGRES_HOST: ${BOOKING_POSTGRES_HOST}
       POSTGRES_PORT: ${BOOKING_POSTGRES_PORT}
@@ -146,7 +157,7 @@ services:
 
   payments:
     <<: *backend
-    command: node dist/apps/payments/main.js
+    command: node --max-old-space-size=192 dist/apps/payments/main.js
     environment:
       POSTGRES_HOST: ${PAYMENTS_POSTGRES_HOST}
       POSTGRES_PORT: ${PAYMENTS_POSTGRES_PORT}
@@ -171,7 +182,7 @@ services:
 
   ticketing:
     <<: *backend
-    command: node dist/apps/ticketing/main.js
+    command: node --max-old-space-size=192 dist/apps/ticketing/main.js
     environment:
       POSTGRES_HOST: ${TICKETING_POSTGRES_HOST}
       POSTGRES_PORT: ${TICKETING_POSTGRES_PORT}
@@ -196,7 +207,7 @@ services:
 
   notifications:
     <<: *backend
-    command: node dist/apps/notifications/main.js
+    command: node --max-old-space-size=192 dist/apps/notifications/main.js
     environment:
       POSTGRES_HOST: ${NOTIFICATIONS_POSTGRES_HOST}
       POSTGRES_PORT: ${NOTIFICATIONS_POSTGRES_PORT}
@@ -223,6 +234,9 @@ services:
     image: ghcr.io/epita-adhd/passline-frontend:${IMAGE_TAG:-latest}
     profiles: [core]
     restart: unless-stopped
+    logging: *logging
+    mem_limit: 128m
+    pids_limit: 64
     build:
       context: .
       dockerfile: ./frontend/Dockerfile
@@ -231,6 +245,12 @@ services:
     image: rabbitmq:4.4-management-alpine
     profiles: [core]
     restart: unless-stopped
+    logging: *logging
+    mem_limit: 512m
+    pids_limit: 256
+    configs:
+      - source: rabbitmq-memory
+        target: /etc/rabbitmq/conf.d/20-memory.conf
     hostname: rabbitmq
     ports:
       - 127.0.0.1:15672:15672
@@ -242,15 +262,17 @@ services:
       - rabbitmq-log:/var/log/rabbitmq
     healthcheck:
       test: ['CMD', 'rabbitmq-diagnostics', '-q', 'check_port_connectivity']
-      interval: 10s
+      interval: 30s
       timeout: 10s
-      retries: 10
-      start_period: 20s
+      retries: 3
+      start_period: 60s
+      start_interval: 5s
 
   elasticsearch:
     <<: *elk
     image: docker.elastic.co/elasticsearch/elasticsearch:9.6.0
     mem_limit: 1536m
+    cpus: 2
     environment:
       discovery.type: single-node
       xpack.security.http.ssl.enabled: 'false'
@@ -263,14 +285,17 @@ services:
       - elasticsearch-data:/usr/share/elasticsearch/data
     healthcheck:
       test: ['CMD-SHELL', 'curl -fs -u "elastic:$$ELASTIC_PASSWORD" http://localhost:9200']
-      interval: 10s
+      interval: 30s
       timeout: 5s
-      retries: 30
+      retries: 3
+      start_period: 180s
+      start_interval: 5s
 
   elk-setup:
     <<: *elk-client
     image: node:24-alpine
     restart: 'no'
+    mem_limit: 128m
     command: node /setup.ts
     environment:
       ELASTICSEARCH_URL: ${ELASTICSEARCH_URL:-}
@@ -284,6 +309,7 @@ services:
     <<: *elk-client
     image: docker.elastic.co/logstash/logstash:9.6.0
     mem_limit: 768m
+    cpus: 1
     environment:
       LS_JAVA_OPTS: -Xms256m -Xmx256m
       ELASTICSEARCH_URL: ${ELASTICSEARCH_URL:-}
@@ -309,7 +335,9 @@ services:
     <<: *elk-client
     image: docker.elastic.co/kibana/kibana:9.6.0
     mem_limit: 1280m
+    cpus: 1.5
     environment:
+      NODE_OPTIONS: --max-old-space-size=896
       ELASTICSEARCH_HOSTS: ${ELASTICSEARCH_URL:-}
       ELASTICSEARCH_USERNAME: kibana_system
       ELASTICSEARCH_PASSWORD: ${KIBANA_SYSTEM_PASSWORD:-}
@@ -318,6 +346,8 @@ services:
 configs:
   create-tenant-role:
     file: ./infra/postgres/create-tenant-role.sql
+  rabbitmq-memory:
+    file: ./infra/rabbitmq/memory.conf
 
 volumes:
   identity-data:
