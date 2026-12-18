@@ -96,7 +96,7 @@ How to write logs, and what must never be in them, is in the **Logging** note of
 
 ## Kibana
 
-Open http://kibana.localhost and log in as `passline` with `KIBANA_USER_PASSWORD`.
+Open http://kibana.localhost and log in with your own Kibana account. Accounts are created by hand: log in as `elastic` (`ELASTIC_PASSWORD`), then Stack Management → Security → Users → Create user, role `editor`.
 
 - Import the dashboard once: Stack Management → Saved objects → Import → `infra/elk/kibana-objects.ndjson`. Export it back there after a change.
 - Follow a request: Discover → Open → **Follow a request**, replace `*` with the correlation ID.
