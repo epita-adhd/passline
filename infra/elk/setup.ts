@@ -5,16 +5,11 @@
 /// <reference types="node" />
 import { env } from 'node:process';
 
-const {
-  ELASTICSEARCH_URL,
-  ELASTIC_PASSWORD,
-  KIBANA_SYSTEM_PASSWORD,
-  LOGSTASH_WRITER_PASSWORD,
-  KIBANA_USER_PASSWORD,
-} = env;
+const { ELASTICSEARCH_URL, ELASTIC_PASSWORD, KIBANA_SYSTEM_PASSWORD, LOGSTASH_WRITER_PASSWORD } =
+  env;
 
 // On a rerun, Elasticsearch accepts a user without a password and keeps the old one
-for (const name of ['KIBANA_SYSTEM_PASSWORD', 'LOGSTASH_WRITER_PASSWORD', 'KIBANA_USER_PASSWORD']) {
+for (const name of ['KIBANA_SYSTEM_PASSWORD', 'LOGSTASH_WRITER_PASSWORD']) {
   if (!env[name]) throw new Error(`${name} is missing`);
 }
 
@@ -85,10 +80,6 @@ await elasticsearch('PUT', '/_security/role/logstash_writer', {
 
 await elasticsearch('POST', '/_security/user/kibana_system/_password', {
   password: KIBANA_SYSTEM_PASSWORD,
-});
-await elasticsearch('PUT', '/_security/user/passline', {
-  password: KIBANA_USER_PASSWORD,
-  roles: ['editor'],
 });
 await elasticsearch('PUT', '/_security/user/logstash_writer', {
   password: LOGSTASH_WRITER_PASSWORD,
