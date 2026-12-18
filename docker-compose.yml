@@ -5,14 +5,51 @@ x-rabbitmq-env: &rabbitmq-env
   RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER}
   RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASSWORD}
 
+# Docker keeps container logs forever by default
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '3'
+
 # Every Nest service runs this image. Each one sets `command` to its own app.
 x-backend: &backend
   image: ghcr.io/epita-adhd/passline-backend:${IMAGE_TAG:-latest}
+  profiles: [core]
   restart: unless-stopped
+  logging: *logging
+  labels:
+    co.elastic.logs/enabled: 'true'
+
+x-elk: &elk
+  profiles: [observability]
+  restart: unless-stopped
+  logging: *logging
+
+x-elk-client: &elk-client
+  <<: *elk
+  depends_on:
+    elasticsearch:
+      condition: service_healthy
+
+# Every Postgres service. Each one sets its own environment and volume.
+x-db: &db
+  image: postgres:17-alpine
+  profiles: [core]
+  restart: unless-stopped
+  configs:
+    - source: create-tenant-role
+      target: /docker-entrypoint-initdb.d/create-tenant-role.sql
+  healthcheck:
+    test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
+    interval: 5s
+    timeout: 3s
+    retries: 10
 
 services:
   nginx:
     image: nginx:1.30.8
+    profiles: [core]
     restart: unless-stopped
     ports:
       - 127.0.0.1:80:80
@@ -49,22 +86,13 @@ services:
         condition: service_healthy
 
   identity-db:
-    image: postgres:17-alpine
-    restart: unless-stopped
-    configs:
-      - source: create-tenant-role
-        target: /docker-entrypoint-initdb.d/create-tenant-role.sql
+    <<: *db
     environment:
       POSTGRES_USER: ${IDENTITY_POSTGRES_USER}
       POSTGRES_PASSWORD: ${IDENTITY_POSTGRES_PASSWORD}
       POSTGRES_DB: ${IDENTITY_POSTGRES_DB}
     volumes:
       - identity-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
-      interval: 5s
-      timeout: 3s
-      retries: 10
 
   catalog:
     <<: *backend
@@ -83,22 +111,13 @@ services:
         condition: service_healthy
 
   catalog-db:
-    image: postgres:17-alpine
-    restart: unless-stopped
-    configs:
-      - source: create-tenant-role
-        target: /docker-entrypoint-initdb.d/create-tenant-role.sql
+    <<: *db
     environment:
       POSTGRES_USER: ${CATALOG_POSTGRES_USER}
       POSTGRES_PASSWORD: ${CATALOG_POSTGRES_PASSWORD}
       POSTGRES_DB: ${CATALOG_POSTGRES_DB}
     volumes:
       - catalog-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
-      interval: 5s
-      timeout: 3s
-      retries: 10
 
   booking:
     <<: *backend
@@ -117,22 +136,13 @@ services:
         condition: service_healthy
 
   booking-db:
-    image: postgres:17-alpine
-    restart: unless-stopped
-    configs:
-      - source: create-tenant-role
-        target: /docker-entrypoint-initdb.d/create-tenant-role.sql
+    <<: *db
     environment:
       POSTGRES_USER: ${BOOKING_POSTGRES_USER}
       POSTGRES_PASSWORD: ${BOOKING_POSTGRES_PASSWORD}
       POSTGRES_DB: ${BOOKING_POSTGRES_DB}
     volumes:
       - booking-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
-      interval: 5s
-      timeout: 3s
-      retries: 10
 
   payments:
     <<: *backend
@@ -151,22 +161,13 @@ services:
         condition: service_healthy
 
   payments-db:
-    image: postgres:17-alpine
-    restart: unless-stopped
-    configs:
-      - source: create-tenant-role
-        target: /docker-entrypoint-initdb.d/create-tenant-role.sql
+    <<: *db
     environment:
       POSTGRES_USER: ${PAYMENTS_POSTGRES_USER}
       POSTGRES_PASSWORD: ${PAYMENTS_POSTGRES_PASSWORD}
       POSTGRES_DB: ${PAYMENTS_POSTGRES_DB}
     volumes:
       - payments-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
-      interval: 5s
-      timeout: 3s
-      retries: 10
 
   ticketing:
     <<: *backend
@@ -185,22 +186,13 @@ services:
         condition: service_healthy
 
   ticketing-db:
-    image: postgres:17-alpine
-    restart: unless-stopped
-    configs:
-      - source: create-tenant-role
-        target: /docker-entrypoint-initdb.d/create-tenant-role.sql
+    <<: *db
     environment:
       POSTGRES_USER: ${TICKETING_POSTGRES_USER}
       POSTGRES_PASSWORD: ${TICKETING_POSTGRES_PASSWORD}
       POSTGRES_DB: ${TICKETING_POSTGRES_DB}
     volumes:
       - ticketing-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
-      interval: 5s
-      timeout: 3s
-      retries: 10
 
   notifications:
     <<: *backend
@@ -219,25 +211,17 @@ services:
         condition: service_healthy
 
   notifications-db:
-    image: postgres:17-alpine
-    restart: unless-stopped
-    configs:
-      - source: create-tenant-role
-        target: /docker-entrypoint-initdb.d/create-tenant-role.sql
+    <<: *db
     environment:
       POSTGRES_USER: ${NOTIFICATIONS_POSTGRES_USER}
       POSTGRES_PASSWORD: ${NOTIFICATIONS_POSTGRES_PASSWORD}
       POSTGRES_DB: ${NOTIFICATIONS_POSTGRES_DB}
     volumes:
       - notifications-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
-      interval: 5s
-      timeout: 3s
-      retries: 10
 
   frontend:
     image: ghcr.io/epita-adhd/passline-frontend:${IMAGE_TAG:-latest}
+    profiles: [core]
     restart: unless-stopped
     build:
       context: .
@@ -245,6 +229,7 @@ services:
 
   rabbitmq:
     image: rabbitmq:4.4-management-alpine
+    profiles: [core]
     restart: unless-stopped
     hostname: rabbitmq
     ports:
@@ -262,6 +247,75 @@ services:
       retries: 10
       start_period: 20s
 
+  elasticsearch:
+    <<: *elk
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.6.0
+    mem_limit: 1536m
+    environment:
+      discovery.type: single-node
+      xpack.security.http.ssl.enabled: 'false'
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:-}
+      cluster.routing.allocation.disk.watermark.low: 3gb
+      cluster.routing.allocation.disk.watermark.high: 2gb
+      cluster.routing.allocation.disk.watermark.flood_stage: 1gb
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -fs -u "elastic:$$ELASTIC_PASSWORD" http://localhost:9200']
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  elk-setup:
+    <<: *elk-client
+    image: node:24-alpine
+    restart: 'no'
+    command: node /setup.ts
+    environment:
+      ELASTICSEARCH_URL: ${ELASTICSEARCH_URL:-}
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:-}
+      KIBANA_SYSTEM_PASSWORD: ${KIBANA_SYSTEM_PASSWORD:-}
+      LOGSTASH_WRITER_PASSWORD: ${LOGSTASH_WRITER_PASSWORD:-}
+      KIBANA_USER_PASSWORD: ${KIBANA_USER_PASSWORD:-}
+    volumes:
+      - ./infra/elk/setup.ts:/setup.ts:ro
+
+  logstash:
+    <<: *elk-client
+    image: docker.elastic.co/logstash/logstash:9.6.0
+    mem_limit: 768m
+    environment:
+      LS_JAVA_OPTS: -Xms256m -Xmx256m
+      ELASTICSEARCH_URL: ${ELASTICSEARCH_URL:-}
+      LOGSTASH_WRITER_PASSWORD: ${LOGSTASH_WRITER_PASSWORD:-}
+    volumes:
+      - ./infra/elk/logstash.conf:/usr/share/logstash/pipeline/logstash.conf:ro
+
+  filebeat:
+    <<: *elk
+    image: docker.elastic.co/beats/filebeat:9.6.0
+    mem_limit: 200m
+    user: root
+    command: filebeat -e --strict.perms=false
+    environment:
+      LOGSTASH_HOST: ${LOGSTASH_HOST:-}
+    volumes:
+      - ./infra/elk/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - filebeat-data:/usr/share/filebeat/data
+
+  kibana:
+    <<: *elk-client
+    image: docker.elastic.co/kibana/kibana:9.6.0
+    mem_limit: 1280m
+    environment:
+      ELASTICSEARCH_HOSTS: ${ELASTICSEARCH_URL:-}
+      ELASTICSEARCH_USERNAME: kibana_system
+      ELASTICSEARCH_PASSWORD: ${KIBANA_SYSTEM_PASSWORD:-}
+      TELEMETRY_OPTIN: 'false'
+
 configs:
   create-tenant-role:
     file: ./infra/postgres/create-tenant-role.sql
@@ -277,3 +331,5 @@ volumes:
     driver: local
   rabbitmq-log:
     driver: local
+  elasticsearch-data:
+  filebeat-data:

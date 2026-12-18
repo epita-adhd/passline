@@ -1,0 +1,19 @@
+filebeat.autodiscover:
+  providers:
+    - type: docker
+      hints.enabled: true
+      hints.default_config:
+        # Only containers labelled co.elastic.logs/enabled are read
+        enabled: false
+        type: filestream
+        id: container-${data.container.id}
+        paths:
+          - /var/lib/docker/containers/${data.container.id}/*-json.log
+        parsers:
+          - container: ~
+        # The default waits for 1 KB of logs, so a short crash would be missed
+        prospector.scanner.fingerprint.enabled: false
+        file_identity.native: ~
+
+output.logstash:
+  hosts: ['${LOGSTASH_HOST}']
