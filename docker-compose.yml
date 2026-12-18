@@ -17,6 +17,7 @@ x-backend: &backend
   image: ghcr.io/epita-adhd/passline-backend:${IMAGE_TAG:-latest}
   profiles: [core]
   restart: unless-stopped
+  logging: *logging
   mem_limit: 256m
   pids_limit: 64
   labels:
