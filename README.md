@@ -20,9 +20,9 @@ Copy `.env.example` to `.env` and fill in the empty values, then:
 docker compose up --build
 ```
 
-Open http://localhost for the app and http://kibana.localhost for the logs.
+Open http://localhost for the app, http://localhost/api/docs for the API docs and http://kibana.localhost for the logs.
 
-`COMPOSE_PROFILES=core,observability` in `.env` starts the app (`core`) and ELK (`observability`). Set it to `core` to skip ELK and avoid blowing up your computer. If you see "no service selected", that line is missing.
+`COMPOSE_PROFILES=core,observability` in `.env` starts the app (`core`) and ELK (`observability`). Set it to `core` to skip ELK, which needs about 3 GB of memory. If you see "no service selected", that line is missing.
 
 ## Developing the shared packages
 
@@ -101,7 +101,3 @@ Open http://kibana.localhost and log in as `passline` with `KIBANA_USER_PASSWORD
 - Import the dashboard once: Stack Management → Saved objects → Import → `infra/elk/kibana-objects.ndjson`. Export it back there after a change.
 - Follow a request: Discover → Open → **Follow a request**, replace `*` with the correlation ID.
 - To stop ELK: `docker compose --profile observability stop`.
-
-## API docs (Swagger)
-
-Run `docker compose up --build`, then open http://localhost/api/docs.
