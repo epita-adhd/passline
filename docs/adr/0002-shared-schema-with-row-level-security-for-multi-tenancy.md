@@ -8,7 +8,7 @@
 
 Passline is used by organizations that sell tickets. Each organization is a **tenant**, and its venues, events, ticket categories and door staff must never be visible to another tenant. A person is not tied to one tenant: the same user can be an organizer in one organization and door staff in another, while an attendee acts across the whole platform and belongs to no tenant.
 
-We cannot say how many tenants there will be. Anyone can sign up as an organizer, so the design must work for ten tenants and for ten thousand, without anyone running a command per new tenant.
+We cannot say how many tenants there will be. An admin creates each tenant together with its first organizer ([ADR 0003](./0003-resolve-tenant-and-status-at-the-gateway.md)), so the design must work for ten tenants and for ten thousand, without any provisioning step per new tenant beyond creating its rows.
 
 Constraints from the rest of the architecture:
 
@@ -26,9 +26,9 @@ We use **one schema per service, shared by all tenants, with Postgres row-level 
 - A policy on the table only lets a row through when its `tenant_id` equals the tenant of the current transaction. The policy covers reads, inserts, updates and deletes.
 - The shared package `@epita-adhd/nest-tenancy` makes this the only path: `TenantDatabase.transaction()` opens a transaction, sets the tenant with `set_config('app.tenant_id', ..., true)` (local to the transaction) and gives the code a TypeORM `EntityManager`.
 - Services protect a table with plain SQL in the migration that creates it (a template is in the [multi-tenancy guide](../multi-tenancy/migrations.md)), and extend `TenantScopedEntity` in the entity. The package has no migration helper: a migration records what the schema was, so it must not call code that can change.
-- A user's role in each tenant is data of the identity service (a membership: user, tenant, role). It goes in the access token, and the guard checks it before the `X-Tenant-Id` header is trusted. Attendee data has no `tenant_id`.
+- A user's role in each tenant is data of the identity service (a membership: user, tenant, role). It goes in the access token, and the gateway checks it before the `X-Tenant-Id` header is trusted ([ADR 0003](./0003-resolve-tenant-and-status-at-the-gateway.md)). Users, and data only an attendee uses, have no `tenant_id`. Bookings and tickets keep the tenant of their event.
 
-This ADR does not cover how roles and permissions are modelled or how tokens are signed.
+This ADR does not cover how roles and permissions are modelled or how tokens are signed. How a request names its tenant, who checks it and what a tenant's status does are in ADR 0003.
 
 ## Options considered
 
@@ -70,10 +70,10 @@ A shared schema without RLS is the simplest, and the [Nest multi-tenant tutorial
 - **A superuser ignores RLS.** The Postgres image creates its `POSTGRES_USER` as a superuser, and so does our `docker-compose.yml`. A table owner also bypasses a policy unless the table is `FORCE`d. If the policy were the only protection, it would do nothing here and we would not notice. So `docker-compose.yml` creates a role without login, `passline_tenant`, in every service database (`infra/postgres/create-tenant-role.sql`, run by the Postgres image when its data directory is empty), each table's migration grants it the table, and `TenantDatabase.transaction()` runs `SET LOCAL ROLE passline_tenant` first. Services never create roles themselves. The tests connect as a superuser on purpose.
 - **Tenant-scoped data must only be reached through `TenantDatabase`.** A plain `DataSource` or repository on the superuser connection sees every tenant. Code review has to look for that, and cross-tenant jobs must say so by not using `TenantDatabase`.
 - **Everything in a tenant transaction runs as the limited role**, so it only reaches what the role was granted. each table's migration grants it the table. The outbox schema is granted once, in `docker-compose.yml`, so a tenant transaction can publish an event (`EventPublisher.publish`) and record one in the inbox (`EventInbox.process`) atomically. The role can only read and insert there, and those tables have no `tenant_id`, so they are not isolated by tenant. Only `nest-transport` touches them.
-- **Reads that cross tenants, such as attendees browsing published events, need their own policy.** The default policy hides a row from everyone but its tenant. A table with public rows needs a second policy (for example on `published`) added in its migration.
+- **Reads that cross tenants, such as attendees browsing published events, do not go through `TenantDatabase`.** The default policy hides a row from everyone but its tenant, and a request with no tenant cannot open a tenant transaction. Attendee-facing queries use plain repositories with explicit filters, as ADR 0003 describes. They run as the superuser, so no policy protects them.
 - **One tenant can slow the others**, because they share tables, indexes and a server. Indexes should start with `tenant_id`, and the migration template creates one on it.
 - **Backing up, restoring or deleting one tenant is a query, not a file.** Exporting a tenant for a customer or for data protection needs code.
-- **The tenant header is a claim.** `@epita-adhd/nest-tenancy` only checks that `X-Tenant-Id` is a UUID. Until the auth guard checks that the caller has a role in that tenant, any caller can name any tenant on a route that uses `TenantDatabase`.
+- **The tenant header is a claim.** `@epita-adhd/nest-tenancy` only checks that `X-Tenant-Id` is a UUID. Until the gateway checks that the caller has a role in that tenant (ADR 0003), any caller can name any tenant on a route that uses `TenantDatabase`.
 
 ### If a tenant outgrows this
 
@@ -86,5 +86,5 @@ A shared schema without RLS is the simplest, and the [Nest multi-tenant tutorial
 - [x] Test isolation against Postgres 13 (the version in `docker-compose.yml`) connected as a superuser: reads, inserts, updates, deletes, rollback, and no tenant left on a pooled connection.
 - [x] Let a tenant transaction publish events. The compose script creates the `nest_outbox` schema and grants `passline_tenant` `SELECT` and `INSERT` on every table, and `USAGE` on every sequence, that the service later creates in it (default privileges). It is created up front because `@nestjs/outbox` makes its tables when the service starts, after the service's own migrations. A test publishes an event and records an inbox entry in a tenant transaction, and checks that a rollback drops the event.
 - [x] Create the identity tables: tenants, users and memberships (user, tenant, role). Users and the attendee data stay outside RLS. So do memberships, although they have a `tenant_id`: the auth code reads all the memberships of a user across tenants, before a tenant is chosen, which a tenant policy would hide. They have no policy and no grant to `passline_tenant`, and are read with a plain repository.
-- [ ] In the auth guard, refuse a request whose `X-Tenant-Id` is not in the token's memberships, before any handler runs.
+- [ ] In the gateway, refuse a request whose `X-Tenant-Id` is not in the token's memberships, before any handler runs (tracked in ADR 0003).
 - [ ] Add `@epita-adhd/nest-tenancy` to the backend `Dockerfile` build list when the first service depends on it.

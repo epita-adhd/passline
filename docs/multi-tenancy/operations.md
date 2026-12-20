@@ -95,7 +95,8 @@ These tests need **Docker running**. Run them with `npm test -w @epita-adhd/nest
 
 ## Known gaps
 
-- **Public reads across tenants** (attendees browsing published events) are not designed yet: see [Tenant-scoped tables](./migrations.md#things-that-need-more-than-the-template).
+- **Public reads across tenants** (attendees browsing published events) are not protected by the database. They use plain repositories with explicit filters: see [Who the tenant is](./resolution.md#attendees-and-requests-with-no-tenant).
+- **The gateway resolution and the tenant status module are not built yet** ([ADR 0003](../adr/0003-resolve-tenant-and-status-at-the-gateway.md)). Until they are, `X-Tenant-Id` is unchecked.
 - **Backing up, restoring or deleting one tenant** needs queries that filter on `tenant_id`. See the trade-offs in the ADR.
 - **`RESET ROLE`** inside a tenant transaction would return to the superuser. Normal code cannot do it; only raw SQL passed into the transaction could.
 

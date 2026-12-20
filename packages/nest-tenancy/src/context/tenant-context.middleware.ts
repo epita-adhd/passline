@@ -7,8 +7,10 @@ import { ClsService } from 'nestjs-cls';
  * Stores the tenant named in the X-Tenant-Id header for as long as the request is
  * being handled, so that any code can read it through `TenantContext`.
  *
- * The header is only a claim. The auth guard must check that the caller has a role
- * in this tenant before any handler runs.
+ * This middleware only checks that the header is a UUID. The services trust the header
+ * because the gateway sets it, after checking that the caller has a membership in that
+ * tenant and that the tenant is active (ADR 0003). Until the gateway does that, the header
+ * is only a claim.
  */
 @Injectable()
 export class TenantContextMiddleware implements NestMiddleware {

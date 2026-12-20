@@ -1,6 +1,6 @@
 # Tenant-scoped tables
 
-A table belongs to a tenant when each of its rows does. Events, venues and ticket categories do. Users and attendee data do not: they stay platform-wide, with no `tenant_id` and no policy.
+A table belongs to a tenant when each of its rows does. Events, venues and ticket categories do, and so do the bookings and tickets made for them: they keep the tenant of their event, so its organizer can read them. Users and data only the attendee uses (such as push subscriptions) do not: they stay platform-wide, with no `tenant_id` and no policy.
 
 A table is protected by its migration, in plain SQL. The package gives you no helper for it on purpose: a migration is a record of what the schema was, and it must not change behavior when a package is updated. Copy the template.
 
@@ -74,15 +74,9 @@ export class VenueEntity extends TenantScopedEntity {
 
 **Foreign keys between tenant-scoped tables: include `tenant_id`.** Postgres checks a foreign key without applying row-level security, so a plain `venue_id uuid REFERENCES venues (id)` accepts the id of another tenant's venue. To rule it out, give the parent `UNIQUE (tenant_id, id)` and reference both columns: `FOREIGN KEY (tenant_id, venue_id) REFERENCES venues (tenant_id, id)`. See the [Postgres documentation](https://www.postgresql.org/docs/current/ddl-rowsecurity.html), which says these checks always bypass row-level security.
 
-**Rows other tenants must read, such as published events that attendees browse.** The default policy hides a row from everyone but its tenant. Add a second policy for reading. Policies for the same operation are combined with OR, so a row is visible if either allows it:
+**Rows other tenants must read, such as published events that attendees browse.** Do not add a policy for them. Attendee requests have no tenant, so they cannot use `TenantDatabase`, and a policy only applies to the `passline_tenant` role. Attendees read these rows through plain repositories with explicit filters, as described in [Who the tenant is](./resolution.md#attendees-and-requests-with-no-tenant). A table needs nothing extra in its migration for that.
 
-```sql
-CREATE POLICY published_are_public ON events FOR SELECT USING (status = 'published');
-```
-
-Attendee requests have no tenant, so they cannot use `TenantDatabase` (it requires one). Decide how a public read reaches the database before relying on this: it is not built or tested yet.
-
-**A table that is not tenant-scoped** (users, attendee data): none of the above. No `tenant_id`, no policy, and use a plain repository.
+**A table that is not tenant-scoped** (users, push subscriptions): none of the above. No `tenant_id`, no policy, and use a plain repository.
 
 **A table that points to a tenant but is read across tenants** (identity's `memberships`: which tenants a user belongs to, and with which role). It has a `tenant_id` column, but the default policy would hide every row when the auth code looks up a user's memberships, since no tenant is chosen yet. So treat it like a table that is not tenant-scoped: no policy, no grant to `passline_tenant`, a plain repository, and an entity that does not extend `TenantScopedEntity`. Its `tenant_id` is a normal foreign key, with `tenant_id` first in its unique constraint.
 

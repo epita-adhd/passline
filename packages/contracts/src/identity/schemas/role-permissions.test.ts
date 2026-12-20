@@ -108,9 +108,16 @@ describe('what each role is allowed to do', () => {
       'membership:create', // manage roles
       'membership:update',
       'membership:delete',
-      'tenant:update', // freeze or disable a tenant
+      'tenant:create', // create a tenant together with its first organizer
+      'tenant:update', // freeze, disable or reactivate a tenant
     ])('can %s', (permission) => {
       expect(admin).toContain(permission);
+    });
+
+    it('is the only role that can create a tenant', () => {
+      expect(PLATFORM_ROLE_PERMISSIONS.attendee).not.toContain('tenant:create');
+      expect(TENANT_ROLE_PERMISSIONS.organizer).not.toContain('tenant:create');
+      expect(TENANT_ROLE_PERMISSIONS.door_staff).not.toContain('tenant:create');
     });
 
     it.each<Permission>(['event:publish', 'check_in:create', 'booking:create', 'payment:create'])(
@@ -148,6 +155,74 @@ describe('permissionsFor', () => {
 
   it('treats no tenant role and a null one the same', () => {
     expect(permissionsFor('admin', null)).toEqual(permissionsFor('admin'));
+  });
+});
+
+describe('permissionsFor in a tenant that is not active', () => {
+  it('is the same as without a status when the tenant is active', () => {
+    expect(permissionsFor('attendee', 'organizer', 'active')).toEqual(
+      permissionsFor('attendee', 'organizer')
+    );
+  });
+
+  describe('frozen', () => {
+    it('lets an organizer view but not change anything in the tenant', () => {
+      const permissions = permissionsFor('attendee', 'organizer', 'frozen');
+
+      expect(permissions).toContain('venue:view');
+      expect(permissions).toContain('report:view');
+      expect(permissions).toContain('staff:view');
+      expect(permissions).not.toContain('event:create');
+      expect(permissions).not.toContain('event:publish');
+      expect(permissions).not.toContain('event:cancel');
+      expect(permissions).not.toContain('staff:create');
+      expect(permissions).not.toContain('api_key:create');
+      expect(permissions).not.toContain('two_factor:update');
+    });
+
+    it('lets door staff keep scanning the tickets already sold', () => {
+      const permissions = permissionsFor('attendee', 'door_staff', 'frozen');
+
+      expect(permissions).toContain('check_in:create');
+      expect(permissions).toContain('check_in:view');
+      expect(permissions).toContain('ticket:view');
+    });
+
+    it('allows no write other than scanning from a tenant role', () => {
+      for (const role of tenantRoleSchema.options) {
+        const fromPlatformRole = new Set<Permission>(PLATFORM_ROLE_PERMISSIONS.attendee);
+        const fromTenantRole = permissionsFor('attendee', role, 'frozen').filter(
+          (permission) => !fromPlatformRole.has(permission)
+        );
+
+        for (const permission of fromTenantRole) {
+          expect(permission.endsWith(':view') || permission === 'check_in:create').toBe(true);
+        }
+      }
+    });
+  });
+
+  describe('disabled', () => {
+    it('gives a tenant role nothing, so a member only keeps their platform role', () => {
+      for (const role of tenantRoleSchema.options) {
+        expect(permissionsFor('attendee', role, 'disabled')).toEqual(permissionsFor('attendee'));
+      }
+    });
+  });
+
+  it.each(['frozen', 'disabled'] as const)(
+    'does not take the platform role away from a member of a %s tenant',
+    (status) => {
+      const permissions = permissionsFor('attendee', 'organizer', status);
+
+      // they can still buy tickets for other tenants' events
+      expect(permissions).toContain('booking:create');
+      expect(permissions).toContain('payment:create');
+    }
+  );
+
+  it('does not touch an admin, who acts on no tenant', () => {
+    expect(permissionsFor('admin', null, 'frozen')).toEqual(permissionsFor('admin'));
   });
 });
 

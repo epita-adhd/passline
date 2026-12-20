@@ -96,13 +96,19 @@ async onEventCancelled(@Payload() event: EventEnvelope<{ tenantId: string; event
 
 `run` keeps the correlation ID of the surrounding context, if there is one. The inbox record is written through the same `manager`, so it commits with your changes, as in [Receiving events](../rabbitmq/consuming.md).
 
-The tenant comes from the event, which another of our services published, so it is trusted. Never take a tenant id from a source a user controls without checking it.
+The tenant comes from the event, which another of our services published, so it is trusted. The same goes for a tenant read from a database row, such as the event an attendee is booking. Never take a tenant id from a source a user controls without checking it.
 
 ## Platform-wide requests
 
 A request with no `X-Tenant-Id` is valid: an attendee browsing events or checking their tickets acts across the platform. The middleware lets it through with no tenant.
 
-`TenantDatabase` refuses to run without a tenant, so these requests use plain repositories on tables that have **no** `tenant_id` and no policy (users, attendee data). If such a request must read tenant-scoped rows that are public, that needs an extra policy and a way to reach it that is not built yet: see [Tenant-scoped tables](./migrations.md#things-that-need-more-than-the-template).
+`TenantDatabase` refuses to run without a tenant, so these requests do not use it:
+
+- **Tables with no `tenant_id`** (users, push subscriptions): a plain repository.
+- **Reads of tenant-scoped rows across tenants** (published events, a user's bookings and tickets): a plain repository in a provider dedicated to attendee queries, with explicit filters on `published`, an active tenant and `user_id`. It runs as the superuser, so no policy protects it: each filter needs a test.
+- **An action on one tenant's data** (book, cancel, pay): find the tenant on the row the action targets, then use `TenantContext.run(row.tenantId, () => this.tenantDatabase.transaction(...))`, as for an event handler. Never take the tenant from the request.
+
+Both are described, with an example, in [Who the tenant is](./resolution.md#attendees-and-requests-with-no-tenant).
 
 ## Errors you may get
 

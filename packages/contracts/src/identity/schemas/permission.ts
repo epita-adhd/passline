@@ -56,6 +56,7 @@ export const PERMISSIONS = [
   'membership:update',
   'membership:delete',
   'tenant:view',
+  'tenant:create',
   'tenant:update',
   'staff:view',
   'staff:create',

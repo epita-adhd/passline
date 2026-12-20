@@ -2,12 +2,13 @@
 
 How services keep the data of one organization (a **tenant**) away from another's. The decision to use one shared schema with row-level security is in [ADR 0002](../adr/0002-shared-schema-with-row-level-security-for-multi-tenancy.md). This folder explains how to use what the package gives you.
 
-| Page                                          | Read it when you want to…                                              |
-| --------------------------------------------- | ---------------------------------------------------------------------- |
-| This page                                     | understand the pieces, or set up a new service                         |
-| [Tenant-scoped tables](./migrations.md)       | add a table that belongs to a tenant (the migration and the entity)    |
-| [Querying as a tenant](./querying.md)         | read and write those tables, from a request, an event handler or a job |
-| [What exists and operations](./operations.md) | know what is in the database, fix an error, test your code             |
+| Page                                          | Read it when you want to…                                                          |
+| --------------------------------------------- | ---------------------------------------------------------------------------------- |
+| This page                                     | understand the pieces, or set up a new service                                     |
+| [Tenant-scoped tables](./migrations.md)       | add a table that belongs to a tenant (the migration and the entity)                |
+| [Querying as a tenant](./querying.md)         | read and write those tables, from a request, an event handler or a job             |
+| [Who the tenant is](./resolution.md)          | know who checks `X-Tenant-Id`, what a tenant status does, how attendees reach data |
+| [What exists and operations](./operations.md) | know what is in the database, fix an error, test your code                         |
 
 ## The idea in one minute
 
@@ -28,7 +29,7 @@ How services keep the data of one organization (a **tenant**) away from another'
 - **The database does the filtering.** A row-level security policy on the table only lets through rows of the tenant set for the transaction. A query that forgets its `WHERE` still cannot see another tenant's rows, and an insert for another tenant is refused.
 - **The tenant is set per transaction**, not per connection, so a pooled connection never carries a tenant over to the next request.
 - **`TenantDatabase` is the only door.** Code outside it connects as the database superuser, which ignores row-level security.
-- **Attendees have no tenant.** A request without `X-Tenant-Id` is allowed and acts platform-wide, on tables that have no `tenant_id`.
+- **Attendees have no tenant.** A request without `X-Tenant-Id` is allowed and does not use `TenantDatabase`. It reads across tenants with plain repositories and explicit filters, and acts on one tenant's data by running as that row's tenant. See [Who the tenant is](./resolution.md).
 
 ## The pieces
 
@@ -121,4 +122,5 @@ Details, and the traps, are in the pages that follow.
 4. **Use `uuid` primary keys** on tenant-scoped tables. The tenant role is granted the table, not its sequences.
 5. **Put `tenant_id` first in unique constraints and indexes** (`UNIQUE (tenant_id, slug)`), so two tenants can use the same value.
 6. **Migrations are plain SQL.** Never create the role or call package code from a migration.
-7. **`X-Tenant-Id` is only a claim.** Until the `nest-auth` guard checks that the caller has a role in that tenant, do not trust it for anything beyond isolation.
+7. **`X-Tenant-Id` is only a claim until the gateway has checked it.** The gateway refuses a tenant the caller has no membership in, and sets the header itself ([ADR 0003](../adr/0003-resolve-tenant-and-status-at-the-gateway.md)). That is not built yet, so today do not trust it for anything beyond isolation.
+8. **A plain repository on a tenant-scoped table is only for attendee queries**, in a dedicated provider, with explicit filters and tests. Anywhere else it is a leak.
