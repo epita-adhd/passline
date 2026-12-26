@@ -31,11 +31,27 @@ services:
       dockerfile: ./backend/Dockerfile
     deploy:
       replicas: 2
+    # Verifies the access token cookie with the public key of identity
+    configs:
+      - source: jwt-public-key
+        target: /run/jwt/public.pem
+    environment:
+      JWT_PUBLIC_KEY_FILE: /run/jwt/public.pem
+      # Cookies are `Secure` unless this is false: nginx serves plain http on 127.0.0.1 here
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+      # Sites besides the gateway's own that may send it a POST, comma-separated
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-}
 
   identity:
     <<: *backend
     command: node dist/apps/identity/main.js
+    # The only service that can sign an access token
+    secrets:
+      - source: jwt-private-key
+        target: jwt-private.pem
     environment:
+      JWT_PRIVATE_KEY_FILE: /run/secrets/jwt-private.pem
+      JWT_ACCESS_TOKEN_TTL: ${JWT_ACCESS_TOKEN_TTL:-15m}
       POSTGRES_HOST: ${IDENTITY_POSTGRES_HOST}
       POSTGRES_PORT: ${IDENTITY_POSTGRES_PORT}
       POSTGRES_USER: ${IDENTITY_POSTGRES_USER}
@@ -265,6 +281,13 @@ services:
 configs:
   create-tenant-role:
     file: ./infra/postgres/create-tenant-role.sql
+  # Made by scripts/generate-jwt-keys.sh
+  jwt-public-key:
+    file: ./secrets/jwt-public.pem
+
+secrets:
+  jwt-private-key:
+    file: ./secrets/jwt-private.pem
 
 volumes:
   identity-data:

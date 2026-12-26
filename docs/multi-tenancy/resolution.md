@@ -2,6 +2,8 @@
 
 Who is acting, which tenant the request is for, and whether that tenant may be used. The decision is in [ADR 0003](../adr/0003-resolve-tenant-and-status-at-the-gateway.md). Terms are in [GLOSSARY.md](../../GLOSSARY.md).
 
+> The token the gateway checks is signed by identity and travels in an HttpOnly cookie ([ADR 0004](../adr/0004-asymmetric-access-token-in-http-only-cookies.md)). The gateway verifies it today and authenticates every route but the public ones.
+
 > **Status:** the gateway resolution, the tenant status module and the Redis map are not built yet. Today `TenantContextMiddleware` only checks that `X-Tenant-Id` is a UUID, so the header is still a claim. `permissionsFor` with a tenant status is built (`@epita-adhd/contracts`).
 
 ## What a service can rely on

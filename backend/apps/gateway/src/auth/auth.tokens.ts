@@ -1,0 +1,1 @@
+export const AUTH_COOKIE_OPTIONS = Symbol('AUTH_COOKIE_OPTIONS');

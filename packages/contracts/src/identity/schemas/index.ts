@@ -1,3 +1,30 @@
+export {
+  ACCESS_TOKEN_AUDIENCE,
+  ACCESS_TOKEN_COOKIE,
+  ACCESS_TOKEN_ISSUER,
+  ACCESS_TOKEN_TYPE,
+  accessTokenClaimsSchema,
+  REFRESH_TOKEN_COOKIE,
+} from './access-token-claims';
+export type { AccessTokenClaims } from './access-token-claims';
+export {
+  authResultSchema,
+  authSummarySchema,
+  authUserSchema,
+  issuedTokensSchema,
+  loginRequestSchema,
+  refreshRequestSchema,
+} from './auth';
+export type {
+  AuthResult,
+  AuthSummary,
+  AuthUser,
+  IssuedTokens,
+  LoginRequest,
+  RefreshRequest,
+} from './auth';
+export { membershipsSchema } from './memberships';
+export type { Memberships } from './memberships';
 export { PERMISSIONS, permissionSchema } from './permission';
 export type { Permission } from './permission';
 export { platformRoleSchema } from './platform-role';

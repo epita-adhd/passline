@@ -68,6 +68,14 @@ _Avoid_: Superuser, root, platform owner
 A `resource:action` pair such as `booking:view` that says what kind of thing a user may do. It does not say on which rows.
 _Avoid_: Right, privilege, scope
 
+**Access token**:
+A short-lived signed token that says who the user is, their platform role and their memberships. Identity signs it and the gateway checks it. The browser holds it in a cookie it cannot read.
+_Avoid_: Session, JWT (the format, not the thing)
+
+**Refresh token**:
+A long-lived token that can be spent once to get a new access token. Using one twice ends the whole sign-in.
+_Avoid_: Remember-me token
+
 **Acting in a tenant**:
 Making a request as a member of a tenant, under the tenant role of the membership. It is checked against the user's memberships. An attendee booking a ticket is not acting in the event's tenant.
 _Avoid_: Switching tenant, impersonating

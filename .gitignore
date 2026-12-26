@@ -135,4 +135,7 @@ dist
 .yarn/install-state.gz
 .pnp.*
 
+# JWT signing keys made by scripts/generate-jwt-keys.sh
+secrets/
+
 .DS_Store

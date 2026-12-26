@@ -39,7 +39,7 @@ The rest of the design puts some constraints on the answer:
 | Token size                      | Grows with memberships                    | Constant                                                        | Constant                                                        |
 | Needs                           | Nothing new in `nest-tenancy`             | A switch and refresh flow in identity                           | A lookup with no tenant set, which needs a superuser connection |
 
-We keep the header because it is the only choice that works with two tabs and with offline scans, and it changes nothing in `nest-tenancy`. Its cost is that the token grows with the user's memberships. Memberships stay in the tens (an admin creates tenants, organizers invite door staff), so we put them all in the token and document about 100 as the limit. A short access token lifetime bounds how long a removed membership keeps working.
+We keep the header because it is the only choice that works with two tabs and with offline scans, and it changes nothing in `nest-tenancy`. Its cost is that the token grows with the user's memberships. Memberships stay in the tens (an admin creates tenants, organizers invite door staff), so we put them all in the token and document about 100 as the limit (a map of tenant to role fits about 107 in an 8k header, measured in [ADR 0004](./0004-asymmetric-access-token-in-http-only-cookies.md)). A short access token lifetime bounds how long a removed membership keeps working.
 
 ### Where the tenant's status lives
 
