@@ -8,7 +8,6 @@ import type { PlatformRole, TenantRole } from '@epita-adhd/contracts';
 export interface AuthenticatedPrincipal {
   userId: string;
   platformRole: PlatformRole;
-  /** The user's role in each tenant they belong to, by tenant ID. */
   memberships: Readonly<Record<string, TenantRole>>;
 }
 

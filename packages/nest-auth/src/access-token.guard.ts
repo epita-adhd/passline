@@ -12,15 +12,6 @@ const PUBLIC_PATHS: readonly string[] = [
   '/auth/logout',
 ];
 
-/**
- * The authentication guard of `@nestjs/authentication`, plus a list of paths that skip it.
- *
- * The health routes come from `nest-observability`, and the sign-in routes have no token yet,
- * so none of them can carry `@Public()`. Everything not on the list needs a valid access token:
- * a new route is protected until someone makes it public here, on purpose.
- *
- * A path is public when it is a listed path or below it (`/health` covers `/health/live`).
- */
 @Injectable()
 export class AccessTokenGuard extends AuthenticationGuard {
   constructor(

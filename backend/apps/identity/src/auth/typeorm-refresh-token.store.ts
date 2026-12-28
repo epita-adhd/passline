@@ -18,17 +18,7 @@ interface RefreshTokenRow {
   claims: Record<string, unknown> | null;
 }
 
-/**
- * Keeps the refresh tokens of `@nestjs/authentication` in the identity database.
- *
- * The package only ships in-memory stores, and refuses to start in production without a real
- * one. It registers itself as the `refreshTokens` source when it is created.
- *
- * Every rule of the `RefreshTokenStore` contract that matters for security is one SQL
- * statement: marking a token used is a single conditional `UPDATE`, so of several concurrent
- * uses of one token exactly one wins and the rest count as a reuse. Revoking a family is
- * recorded apart from its tokens, so it also covers a token saved after the revocation.
- */
+/** Keeps the refresh tokens of `@nestjs/authentication` in the identity database. */
 @Injectable()
 export class TypeOrmRefreshTokenStore implements RefreshTokenStore {
   /** A revoked family is kept this long after its last token could have been used. */
