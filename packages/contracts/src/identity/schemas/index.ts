@@ -38,5 +38,12 @@ export { tenantRoleSchema } from './tenant-role';
 export type { TenantRole } from './tenant-role';
 export { tenantStatusSchema } from './tenant-status';
 export type { TenantStatus } from './tenant-status';
+export {
+  DEFAULT_ACCESS_TOKEN_TTL,
+  REFRESH_TOKEN_ABSOLUTE_TTL,
+  REFRESH_TOKEN_TTL,
+  REFRESH_TOKEN_TTL_SECONDS,
+  TTL_PATTERN,
+} from './token-lifetimes';
 export { userStatusSchema } from './user-status';
 export type { UserStatus } from './user-status';

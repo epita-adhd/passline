@@ -8,11 +8,6 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { TypeOrmRefreshTokenStore } from './typeorm-refresh-token.store';
 
-/**
- * Identity is the only service that signs access tokens: it holds the private key. It does not
- * check tokens on its own routes (`globalGuard: false`), since only the gateway is reachable
- * from outside and it checks them there.
- */
 @Module({
   imports: [
     TypeOrmModule.forFeature([UserEntity, MembershipEntity]),

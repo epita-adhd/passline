@@ -59,7 +59,7 @@ A header (`Authorization: Bearer`) would have worked with the library as it is, 
 - **The private key file is readable by the machine's other users.** `generate-jwt-keys.sh` writes it with mode 644 inside a 700 `secrets/` folder, because Compose bind-mounts the file and ignores a secret's own mode, so the container user must be able to read it. Only identity mounts it in a container. On a shared host or in production, use a real secret store (Docker Swarm or Kubernetes secrets, or a vault) instead of this file.
 - **Rotating the key signs everyone out**, until a second public key is accepted at the gateway.
 - **`@nestjs/authentication` is ESM-only.** It loads through `require()` of an ES module, which needs a Node version that allows it (the image uses Node 24) and an external in the bundle, as every `node_modules` package already is.
-- **Safari does not accept a `Secure` cookie on plain http**, so use Chrome or Firefox for the local compose setup, or serve https.
+- **A `Secure` cookie only works over https, with one exception.** The local compose setup sets `AUTH_COOKIE_SECURE=false`, so its cookies are not `Secure` and every browser accepts them over plain http. If you turn it on without https, the browser silently drops the cookies: login answers 200 but every later request is a 401. Chrome and Firefox still accept a `Secure` cookie from `localhost`, and Safari does not, so with `AUTH_COOKIE_SECURE=true` locally use Chrome or Firefox, or serve https.
 
 ## Action items
 

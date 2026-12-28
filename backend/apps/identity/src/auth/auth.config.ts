@@ -3,40 +3,15 @@ import {
   ACCESS_TOKEN_AUDIENCE,
   ACCESS_TOKEN_ISSUER,
   ACCESS_TOKEN_TYPE,
+  DEFAULT_ACCESS_TOKEN_TTL,
+  REFRESH_TOKEN_ABSOLUTE_TTL,
+  REFRESH_TOKEN_TTL,
+  TTL_PATTERN,
 } from '@epita-adhd/contracts';
 import { publicKeyId } from '@epita-adhd/nest-auth';
 import type { AuthenticationModuleOptions, Duration } from '@nestjs/authentication';
 
-/** How long an access token lives when `JWT_ACCESS_TOKEN_TTL` is not set. */
-export const DEFAULT_ACCESS_TOKEN_TTL = '15m';
-
-/** A whole number followed by `s`, `m`, `h` or `d`: `30s`, `15m`, `1h`, `7d`. */
-const TTL_PATTERN = /^[1-9]\d*(s|m|h|d)$/;
-
-const SECONDS_PER_UNIT = { s: 1, m: 60, h: 3600, d: 86_400 } as const;
-
-/** The seconds in a lifetime such as `30d`. */
-function ttlSeconds(ttl: string): number {
-  const unit = ttl.slice(-1) as keyof typeof SECONDS_PER_UNIT;
-  return Number(ttl.slice(0, -1)) * SECONDS_PER_UNIT[unit];
-}
-
-/**
- * How long a refresh token lives, and how long a family of them (one sign-in, rotated again and
- * again) lives at most. These are the defaults of `@nestjs/authentication`, written down so the
- * lifetime of the cookie the gateway sets (`REFRESH_TOKEN_TTL_SECONDS`) is the same number.
- */
-export const REFRESH_TOKEN_TTL = '30d';
-export const REFRESH_TOKEN_ABSOLUTE_TTL = '90d';
-export const REFRESH_TOKEN_TTL_SECONDS = ttlSeconds(REFRESH_TOKEN_TTL);
-
-/**
- * The lifetime of an access token, from `JWT_ACCESS_TOKEN_TTL`.
- *
- * A bare number is refused on purpose. `@nestjs/authentication` counts it in milliseconds where
- * `@nestjs/jwt` counts seconds, so `900` would silently give tokens that last under a second.
- * Failing at startup is better than signing tokens with a lifetime nobody meant.
- */
+/** The lifetime of an access token, from `JWT_ACCESS_TOKEN_TTL`. */
 export function parseAccessTokenTtl(value: string | undefined): Duration {
   const ttl = value?.trim() || DEFAULT_ACCESS_TOKEN_TTL;
 
@@ -48,7 +23,7 @@ export function parseAccessTokenTtl(value: string | undefined): Duration {
   return ttl as Duration;
 }
 
-/** Reads the private key of the identity service, the only one that can sign access tokens. */
+/** Reads the private key of the identity service. */
 export function readSigningKey(file: string | undefined): string {
   if (!file) {
     throw new Error('JWT_PRIVATE_KEY_FILE must name the file that holds the private key (PEM)');

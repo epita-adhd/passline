@@ -181,6 +181,7 @@ describe('sign-in through the gateway', () => {
       const response = await request(app.getHttpServer()).post('/auth/refresh');
 
       expect(response.status).toBe(401);
+      expect(response.body.code).toBe('missing_refresh_token');
       expect(identity.post).not.toHaveBeenCalled();
     });
 

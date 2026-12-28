@@ -1,20 +1,18 @@
-import type { AuthResult, AuthUser, IssuedTokens, LoginRequest } from '@epita-adhd/contracts';
-import { AuthenticationError, PasswordHasher, TokenService } from '@nestjs/authentication';
+import {
+  REFRESH_TOKEN_TTL_SECONDS,
+  type AuthResult,
+  type AuthUser,
+  type IssuedTokens,
+  type LoginRequest,
+} from '@epita-adhd/contracts';
+import { invalidCredentials } from '@epita-adhd/nest-auth';
+import { PasswordHasher, TokenService } from '@nestjs/authentication';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { MembershipEntity } from '../users/entities/membership.entity';
 import { UserEntity } from '../users/entities/user.entity';
-import { REFRESH_TOKEN_TTL_SECONDS } from './auth.config';
 
-/** The one answer to a wrong email, a wrong password and a suspended account: they must look alike. */
-const invalidCredentials = () =>
-  new AuthenticationError('Invalid email or password', { code: 'invalid_credentials' });
-
-/**
- * Signs users in and issues their tokens. The tokens go to the gateway, which keeps them in
- * HttpOnly cookies: nothing here knows about cookies.
- */
 @Injectable()
 export class AuthService {
   constructor(
@@ -42,11 +40,6 @@ export class AuthService {
     return { tokens: this.toIssuedTokens(issued), user: authUser };
   }
 
-  /**
-   * Swaps a refresh token for a new pair. The role and the memberships are read again, so a
-   * membership removed since the last token is gone from the new one: the memberships of a
-   * token are only as old as the access token lifetime.
-   */
   async refresh(refreshToken: string): Promise<AuthResult> {
     let authUser: AuthUser | undefined;
 
@@ -69,7 +62,6 @@ export class AuthService {
     return { tokens: this.toIssuedTokens(issued), user: authUser };
   }
 
-  /** Ends the session of the device that holds this refresh token. An unknown token is not an error. */
   async logout(refreshToken: string): Promise<void> {
     await this.tokens.revoke(refreshToken);
   }
@@ -84,7 +76,6 @@ export class AuthService {
     };
   }
 
-  /** The claims of the access token: the same ones `accessTokenClaimsSchema` reads. */
   private claims(user: AuthUser): Record<string, unknown> {
     return { role: user.role, memberships: user.memberships };
   }

@@ -7,13 +7,13 @@ import {
   type AccessTokenClaims,
 } from '@epita-adhd/contracts';
 import {
-  AuthenticationError,
   AuthenticationProvider,
   AuthenticationRegistry,
   JwtVerifier,
 } from '@nestjs/authentication';
 import { Inject, Injectable, type ExecutionContext } from '@nestjs/common';
 import { readCookie } from './cookies';
+import { invalidToken } from './errors';
 import type { AuthenticatedPrincipal } from './principal';
 
 /** The public key tokens are verified with, as PEM text. */
@@ -28,7 +28,8 @@ export const ACCESS_TOKEN_PUBLIC_KEY = Symbol('ACCESS_TOKEN_PUBLIC_KEY');
  * accepted. Fixing the algorithm is what stops a token that claims HS256 from being checked
  * with the public key as if it were a shared secret.
  *
- * - No access token cookie: `null`, so the guard answers 401 `missing_credentials`.
+ * - No access token cookie: `null`, so the guard answers 401 `missing_credentials`
+ *   (`ERROR_CODE.MISSING_CREDENTIALS`).
  * - A token that fails verification, or whose claims are not the ones identity signs: 401.
  */
 @Injectable()
@@ -64,9 +65,7 @@ export class AccessTokenCookieProvider extends AuthenticationProvider<
 
     const claims = accessTokenClaimsSchema.safeParse(verified);
     if (!claims.success) {
-      throw new AuthenticationError('The access token has unexpected claims', {
-        code: 'invalid_token',
-      });
+      throw invalidToken();
     }
 
     return {

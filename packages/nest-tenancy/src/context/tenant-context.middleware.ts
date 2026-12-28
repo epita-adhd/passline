@@ -1,4 +1,4 @@
-import { TENANT_ID_HEADER, TENANT_ID_KEY, tenantIdSchema } from '@epita-adhd/contracts';
+import { ERROR_CODE, TENANT_ID_HEADER, TENANT_ID_KEY, tenantIdSchema } from '@epita-adhd/contracts';
 import { BadRequestException, Injectable, NestMiddleware } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 import { ClsService } from 'nestjs-cls';
@@ -28,7 +28,10 @@ export class TenantContextMiddleware implements NestMiddleware {
     const result = tenantIdSchema.safeParse(received);
 
     if (!result.success) {
-      throw new BadRequestException(`${TENANT_ID_HEADER} must be a UUID`);
+      throw new BadRequestException({
+        message: `${TENANT_ID_HEADER} must be a UUID`,
+        errorCode: ERROR_CODE.INVALID_TENANT_ID,
+      });
     }
 
     // Its own context (a copy of the parent's, if any), so this works whatever the order of the modules

@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { CorrelationModule, ErrorsModule } from '@epita-adhd/nest-observability';
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -34,6 +35,14 @@ class TestController {
     throw new NotFoundException('Event not found');
   }
 
+  @Get('coded')
+  coded() {
+    throw new BadRequestException({
+      message: 'A tenant is required',
+      errorCode: 'tenant_required',
+    });
+  }
+
   @Get('slow')
   slow() {
     return new Promise((resolve) => setTimeout(resolve, 3500));
@@ -47,6 +56,11 @@ class TestController {
   @Get('call/missing')
   callMissing() {
     return this.apiRequest.get(`${baseUrl}/missing`);
+  }
+
+  @Get('call/coded')
+  callCoded() {
+    return this.apiRequest.get(`${baseUrl}/coded`);
   }
 
   @Get('call/slow')
@@ -105,15 +119,27 @@ describe('ApiRequestService', () => {
     });
   });
 
+  it('passes on the code of the error of the other service', async () => {
+    const response = await request('/call/coded');
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      detail: 'A tenant is required',
+      code: 'tenant_required',
+    });
+  });
+
   it('answers 503 when the other service is unreachable', async () => {
     const response = await request('/call/unreachable');
 
     expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ code: 'service_unavailable' });
   });
 
   it('answers 504 when the other service takes more than 3 seconds', async () => {
     const response = await request('/call/slow');
 
     expect(response.status).toBe(504);
+    expect(await response.json()).toMatchObject({ code: 'service_timeout' });
   });
 });

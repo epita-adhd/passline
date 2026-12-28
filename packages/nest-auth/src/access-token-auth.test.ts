@@ -7,6 +7,7 @@ import {
   ACCESS_TOKEN_AUDIENCE,
   ACCESS_TOKEN_ISSUER,
   ACCESS_TOKEN_TYPE,
+  ERROR_CODE,
 } from '@epita-adhd/contracts';
 import { CurrentUser, JwtSigner, Public, type JwtSignerOptions } from '@nestjs/authentication';
 import { Controller, Get, INestApplication } from '@nestjs/common';
@@ -145,6 +146,7 @@ describe('a service that only verifies access tokens', () => {
       const response = await request(app.getHttpServer()).get('/me');
 
       expect(response.status).toBe(401);
+      expect(response.body.errorCode).toBe(ERROR_CODE.MISSING_CREDENTIALS);
     });
 
     it('when the token is in the Authorization header instead of the cookie', async () => {
@@ -228,7 +230,10 @@ describe('a service that only verifies access tokens', () => {
       ['a tenant that is not a UUID', { ...claims, memberships: { acme: 'organizer' } }],
       ['no subject', { role: 'attendee', memberships: {} }],
     ])('when its claims are not the ones identity signs: %s', async (_name, payload) => {
-      expect((await withCookie(sign(payload))).status).toBe(401);
+      const response = await withCookie(sign(payload));
+
+      expect(response.status).toBe(401);
+      expect(response.body.errorCode).toBe(ERROR_CODE.INVALID_TOKEN);
     });
   });
 

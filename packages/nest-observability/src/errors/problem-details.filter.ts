@@ -3,6 +3,7 @@ import {
   CORRELATION_ID_HEADER,
   CORRELATION_ID_KEY,
   CorrelationId,
+  errorCodeSchema,
   ProblemDetails,
 } from '@epita-adhd/contracts';
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger } from '@nestjs/common';
@@ -41,6 +42,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       title: STATUS_CODES[status] ?? 'Error',
       status,
       detail: this.getDetail(exception),
+      ...this.getCode(exception),
       instance: path,
       correlationId,
     };
@@ -59,6 +61,19 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       this.cls.get<CorrelationId | undefined>(CORRELATION_ID_KEY) ??
       resolveCorrelationId(request.headers[CORRELATION_ID_HEADER.toLowerCase()])
     );
+  }
+
+  private getCode(exception: unknown): Pick<ProblemDetails, 'code'> {
+    if (!(exception instanceof HttpException)) {
+      return {};
+    }
+
+    const body = exception.getResponse();
+    const parsed = errorCodeSchema.safeParse(
+      typeof body === 'object' ? (body as { errorCode?: unknown }).errorCode : undefined
+    );
+
+    return parsed.success ? { code: parsed.data } : {};
   }
 
   private getDetail(exception: unknown): string {

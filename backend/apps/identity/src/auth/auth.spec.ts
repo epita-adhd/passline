@@ -9,6 +9,7 @@ import {
   ACCESS_TOKEN_TYPE,
   accessTokenClaimsSchema,
   authResultSchema,
+  ERROR_CODE,
 } from '@epita-adhd/contracts';
 import { CorrelationModule, ErrorsModule } from '@epita-adhd/nest-observability';
 import { publicKeyId } from '@epita-adhd/nest-auth';
@@ -213,6 +214,7 @@ describe('sign-in', () => {
 
       for (const response of responses) {
         expect(response.status).toBe(401);
+        expect(response.body.code).toBe(ERROR_CODE.INVALID_CREDENTIALS);
         expect(response.body.access_token ?? response.body.tokens).toBeUndefined();
       }
       expect(new Set(responses.map((response) => JSON.stringify(response.body.detail))).size).toBe(

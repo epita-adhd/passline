@@ -1,5 +1,7 @@
 import 'reflect-metadata';
+import { ERROR_CODE } from '@epita-adhd/contracts';
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -25,6 +27,19 @@ class TestController {
   @Get('missing')
   missing() {
     throw new NotFoundException('Event not found');
+  }
+
+  @Get('coded')
+  coded() {
+    throw new BadRequestException({
+      message: 'A tenant is required',
+      errorCode: ERROR_CODE.TENANT_REQUIRED,
+    });
+  }
+
+  @Get('unlisted-code')
+  unlistedCode() {
+    throw new BadRequestException({ message: 'Nope', errorCode: 'something_made_up' });
   }
 
   @Get('crash')
@@ -88,6 +103,29 @@ describe('error responses', () => {
       instance: '/missing',
       correlationId: CORRELATION_ID,
     });
+  });
+
+  it('carry the code of the error when it has one, so clients can tell errors apart', async () => {
+    const response = await request('/coded');
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      detail: 'A tenant is required',
+      code: 'tenant_required',
+    });
+  });
+
+  it('have no code when the error has none', async () => {
+    const body = await (await request('/missing')).json();
+
+    expect(body).not.toHaveProperty('code');
+  });
+
+  it('leave out a code that is not on the shared list, instead of sending it', async () => {
+    const response = await request('/unlisted-code');
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).not.toHaveProperty('code');
   });
 
   it('do not reveal the message of an unexpected error', async () => {

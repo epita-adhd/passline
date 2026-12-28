@@ -1,5 +1,6 @@
 import {
   authResultSchema,
+  ERROR_CODE,
   loginRequestSchema,
   type AuthSummary,
   type LoginRequest,
@@ -101,7 +102,10 @@ export class AuthController {
   private requireRefreshToken(request: Request): string {
     const refreshToken = readRefreshToken(request);
     if (!refreshToken) {
-      throw new UnauthorizedException('There is no refresh token: sign in again');
+      throw new UnauthorizedException({
+        message: 'There is no refresh token: sign in again',
+        errorCode: ERROR_CODE.MISSING_REFRESH_TOKEN,
+      });
     }
     return refreshToken;
   }

@@ -2,6 +2,7 @@ import {
   CORRELATION_ID_HEADER,
   CORRELATION_ID_KEY,
   CorrelationId,
+  ERROR_CODE,
   ProblemDetails,
 } from '@epita-adhd/contracts';
 import {
@@ -86,7 +87,8 @@ export class ApiRequestService {
     }
 
     if (!response.ok) {
-      throw new HttpException(this.readErrorDetail(responseText), response.status);
+      const { detail, code } = this.readProblem(responseText);
+      throw new HttpException({ message: detail, errorCode: code }, response.status);
     }
 
     // e.g. 204 No Content
@@ -102,22 +104,31 @@ export class ApiRequestService {
     const timedOut = (error as Error).name === 'TimeoutError';
 
     if (timedOut) {
-      return new GatewayTimeoutException('A service did not respond in time', { cause: error });
+      return new GatewayTimeoutException(
+        { message: 'A service did not respond in time', errorCode: ERROR_CODE.SERVICE_TIMEOUT },
+        { cause: error }
+      );
     }
 
-    return new ServiceUnavailableException('A service is unavailable', { cause: error });
+    return new ServiceUnavailableException(
+      { message: 'A service is unavailable', errorCode: ERROR_CODE.SERVICE_UNAVAILABLE },
+      { cause: error }
+    );
   }
 
-  /** Reads `detail` from the Problem Details body sent by the other service. */
-  private readErrorDetail(responseText: string): string {
+  /**
+   * Reads `detail` and `code` from the Problem Details body sent by the other service, so the
+   * error keeps its code on the way to the caller. The filter drops a code it does not know.
+   */
+  private readProblem(responseText: string): { detail: string; code?: ProblemDetails['code'] } {
     const fallback = 'The request to a service failed';
 
     try {
       const problem = JSON.parse(responseText) as Partial<ProblemDetails>;
-      return problem.detail ?? fallback;
+      return { detail: problem.detail ?? fallback, code: problem.code };
     } catch {
       // The body wasn't JSON
-      return fallback;
+      return { detail: fallback };
     }
   }
 }

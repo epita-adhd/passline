@@ -66,6 +66,7 @@ describe('a request without a tenant', () => {
 
     expect(response.status).toBe(400);
     expect(response.body.detail).toContain('X-Tenant-Id');
+    expect(response.body.code).toBe('tenant_required');
   });
 });
 
@@ -77,5 +78,6 @@ describe('a request with a malformed tenant', () => {
 
     expect(response.status).toBe(400);
     expect(response.body.detail).toContain('X-Tenant-Id');
+    expect(response.body.code).toBe('invalid_tenant_id');
   });
 });

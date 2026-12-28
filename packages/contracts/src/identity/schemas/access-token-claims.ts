@@ -17,17 +17,7 @@ export const ACCESS_TOKEN_COOKIE = 'access_token';
 /** Name of the HttpOnly cookie that carries the refresh token. */
 export const REFRESH_TOKEN_COOKIE = 'refresh_token';
 
-/**
- * What the gateway learns from a verified access token, with no database call.
- *
- * `memberships` is a map from tenant to the user's role in it, not a list. Once encoded in the
- * token a membership takes about 70 characters in a map and 96 in a list, and the token travels
- * in a header that nginx limits to 8k: a map fits about 107 memberships (measured, with the
- * other claims and an ES256 signature), a list about 77.
- *
- * Whether a tenant is active is not here: a freeze has to take effect before a token expires.
- * Other claims (`iss`, `aud`, `exp`, `iat`, `jti`, `amr`...) are allowed and ignored.
- */
+/** What the gateway learns from a verified access token, with no database call. */
 export const accessTokenClaimsSchema = z.looseObject({
   sub: z.uuid(),
   role: platformRoleSchema,

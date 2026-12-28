@@ -1,4 +1,4 @@
-import { TENANT_ID_KEY, type TenantId } from '@epita-adhd/contracts';
+import { ERROR_CODE, TENANT_ID_KEY, type TenantId } from '@epita-adhd/contracts';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { ClsService } from 'nestjs-cls';
 
@@ -29,7 +29,10 @@ export class TenantContext {
     const tenantId = this.get();
 
     if (!tenantId) {
-      throw new BadRequestException('A tenant is required: send the X-Tenant-Id header');
+      throw new BadRequestException({
+        message: 'A tenant is required: send the X-Tenant-Id header',
+        errorCode: ERROR_CODE.TENANT_REQUIRED,
+      });
     }
 
     return tenantId;

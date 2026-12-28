@@ -2,11 +2,7 @@ import { z } from 'zod';
 import { membershipsSchema } from './memberships';
 import { platformRoleSchema } from './platform-role';
 
-/**
- * Body of `POST /auth/login`. The email is trimmed and lowercased before it is checked, because
- * the database only holds lowercase emails (`users_email_lowercase`): `Ada@Example.com` signs in
- * as `ada@example.com`. The password is capped so a huge one cannot be used to burn CPU.
- */
+/** Body of `POST /auth/login`. */
 export const loginRequestSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email()),
   password: z.string().min(1).max(256),
@@ -21,10 +17,6 @@ export const refreshRequestSchema = z.object({
 
 export type RefreshRequest = z.infer<typeof refreshRequestSchema>;
 
-/**
- * The two tokens, from the identity service to the gateway. They never reach a browser's
- * JavaScript: the gateway puts them in HttpOnly cookies. Lifetimes are in seconds.
- */
 export const issuedTokensSchema = z.object({
   accessToken: z.string().min(1),
   refreshToken: z.string().min(1),
@@ -34,7 +26,7 @@ export const issuedTokensSchema = z.object({
 
 export type IssuedTokens = z.infer<typeof issuedTokensSchema>;
 
-/** Who signed in, as the frontend may know it: the token itself is not readable by scripts. */
+/** Who signed in */
 export const authUserSchema = z.object({
   id: z.uuid(),
   name: z.string(),

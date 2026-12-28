@@ -16,11 +16,6 @@ import {
 import { ApiExcludeController } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 
-/**
- * Sign-in for the gateway. The tokens are in the body because the gateway is the caller: it
- * puts them in HttpOnly cookies, and no browser ever calls these routes. They are not routed
- * from nginx or the gateway to the outside, and are left out of the public documentation.
- */
 @ApiExcludeController()
 @UsePipes(new StandardSchemaValidationPipe())
 @Controller('auth')
