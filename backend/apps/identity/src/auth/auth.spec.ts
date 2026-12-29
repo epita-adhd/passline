@@ -13,7 +13,7 @@ import {
 } from '@epita-adhd/contracts';
 import { CorrelationModule, ErrorsModule } from '@epita-adhd/nest-observability';
 import { publicKeyId } from '@epita-adhd/nest-auth';
-import { JwtVerifier, PasswordHasher } from '@nestjs/authentication';
+import { JwtVerifier } from '@nestjs/authentication';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -21,6 +21,7 @@ import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testconta
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { migrations } from '../migrations';
+import { BcryptPasswordHasher } from '../password/bcrypt-password-hasher';
 import { UserEntity } from '../users/entities/user.entity';
 import { AuthModule } from './auth.module';
 
@@ -80,7 +81,7 @@ describe('sign-in', () => {
 
   const newUser = async (overrides: Partial<UserEntity> = {}) => {
     const users = dataSource.getRepository(UserEntity);
-    const passwordHash = await app.get(PasswordHasher).hash(PASSWORD);
+    const passwordHash = await app.get(BcryptPasswordHasher).hash(PASSWORD);
     return users.save(
       users.create({
         email: `user-${++counter}@example.com`,

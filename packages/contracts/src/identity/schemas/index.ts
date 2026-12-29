@@ -23,6 +23,8 @@ export type {
   LoginRequest,
   RefreshRequest,
 } from './auth';
+export { registeredUserSchema, registerRequestSchema } from './register';
+export type { RegisteredUser, RegisterRequest } from './register';
 export { membershipsSchema } from './memberships';
 export type { Memberships } from './memberships';
 export { PERMISSIONS, permissionSchema } from './permission';

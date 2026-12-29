@@ -6,10 +6,11 @@ import {
   type LoginRequest,
 } from '@epita-adhd/contracts';
 import { invalidCredentials } from '@epita-adhd/nest-auth';
-import { PasswordHasher, TokenService } from '@nestjs/authentication';
+import { TokenService } from '@nestjs/authentication';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { BcryptPasswordHasher } from '../password/bcrypt-password-hasher';
 import { MembershipEntity } from '../users/entities/membership.entity';
 import { UserEntity } from '../users/entities/user.entity';
 
@@ -18,7 +19,7 @@ export class AuthService {
   constructor(
     @InjectRepository(UserEntity) private readonly users: Repository<UserEntity>,
     @InjectRepository(MembershipEntity) private readonly memberships: Repository<MembershipEntity>,
-    private readonly passwordHasher: PasswordHasher,
+    private readonly passwordHasher: BcryptPasswordHasher,
     private readonly tokens: TokenService
   ) {}
 

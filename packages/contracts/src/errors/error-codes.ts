@@ -19,6 +19,9 @@ export const ERROR_CODE = {
   INVALID_TOKEN: 'invalid_token',
   MISSING_REFRESH_TOKEN: 'missing_refresh_token',
 
+  // accounts
+  EMAIL_ALREADY_REGISTERED: 'email_already_registered',
+
   // tenancy
   TENANT_REQUIRED: 'tenant_required',
   INVALID_TENANT_ID: 'invalid_tenant_id',

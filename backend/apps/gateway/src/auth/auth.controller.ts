@@ -2,9 +2,13 @@ import {
   authResultSchema,
   ERROR_CODE,
   loginRequestSchema,
+  registeredUserSchema,
+  registerRequestSchema,
   type AuthSummary,
   type LoginRequest,
   type RefreshRequest,
+  type RegisteredUser,
+  type RegisterRequest,
 } from '@epita-adhd/contracts';
 import {
   clearAuthCookies,
@@ -32,7 +36,7 @@ import type { Request, Response } from 'express';
 import { serviceUrl } from '../status/services';
 import { AUTH_COOKIE_OPTIONS } from './auth.tokens';
 
-const identityAuthUrl = (route: 'login' | 'refresh' | 'logout') =>
+const identityAuthUrl = (route: 'register' | 'login' | 'refresh' | 'logout') =>
   `${serviceUrl('identity')}/auth/${route}`;
 
 @ApiTags('auth')
@@ -43,6 +47,18 @@ export class AuthController {
     private readonly api: ApiRequestService,
     @Inject(AUTH_COOKIE_OPTIONS) private readonly cookies: AuthCookieOptions
   ) {}
+
+  @ApiOperation({ summary: 'Create an account. Does not sign in: call login next.' })
+  @Public()
+  @Post('register')
+  @HttpCode(201)
+  async register(
+    @Body({ schema: registerRequestSchema }) body: RegisterRequest
+  ): Promise<RegisteredUser> {
+    const answer = await this.api.post<unknown>(identityAuthUrl('register'), body);
+    // Parsed, so only what the contract names reaches the browser
+    return registeredUserSchema.parse(answer);
+  }
 
   @ApiOperation({ summary: 'Sign in. Sets the access token and refresh token cookies.' })
   @Public()
