@@ -35,6 +35,11 @@ The member side is applied by the gateway, through `permissionsFor`. The attende
 
 If Redis and identity are both unreachable, the request fails with `503`. It never falls back to "active".
 
+Redis is a cache, so it is not a startup dependency: no service waits for it in `docker-compose.yml`. What this asks of the code:
+
+- **Readers.** The Redis client must not crash the app when it cannot connect, and must give up on a command well inside the gateway's 3 s timeout (a short `commandTimeout` and a bounded offline queue). A failed read falls back to identity.
+- **Identity.** The status change commits to the database first. Writing the map is best-effort: a failure is logged and the change still succeeds. The marker's 60 second expiry, and the reload from identity, bring the cache back in line.
+
 ## Attendees and requests with no tenant
 
 An attendee acts across the whole platform, so their requests do not use `TenantDatabase`. There are two cases.
