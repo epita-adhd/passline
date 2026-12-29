@@ -87,15 +87,15 @@ Run the package's tests with `npm test -w @epita-adhd/nest-transport`. They need
 
 ## Source map
 
-| Concern                         | File (under `packages/nest-transport/src/rabbitmq/`)   |
-| ------------------------------- | ------------------------------------------------------ |
-| Connection, exchange names      | `broker.ts`                                            |
-| Outbox wiring                   | `outbox/event-outbox.module.ts`                        |
-| Publisher                       | `publisher/event-publisher/event-publisher.service.ts` |
-| Relay's RabbitMQ client         | `publisher/events-client/`                             |
-| Consumer startup                | `consumer/start-event-consumer.ts`                     |
-| Queue options                   | `consumer/consumer.options.ts`                         |
-| Dead-letter / unroutable queues | `consumer/dead-letter-queue.ts`                        |
-| Ack / nack                      | `consumer/ack-interceptor/ack.interceptor.ts`          |
-| Inbox, nightly prune            | `consumer/event-inbox/`, `consumer/inbox-prune/`       |
-| Event names, envelope           | `packages/contracts/src/events/`                       |
+| Concern                         | File (under `packages/nest-transport/src/rabbitmq/`)       |
+| ------------------------------- | ---------------------------------------------------------- |
+| Connection, exchange names      | `broker.ts`                                                |
+| Outbox wiring                   | `outbox/event-outbox.module.ts`, `outbox/events.module.ts` |
+| Publisher                       | `publisher/event-publisher/event-publisher.service.ts`     |
+| Relay's RabbitMQ client         | `publisher/events-client/`                                 |
+| Consumer startup                | `consumer/start-event-consumer.ts`                         |
+| Queue options                   | `consumer/consumer.options.ts`                             |
+| Dead-letter / unroutable queues | `consumer/dead-letter-queue.ts`                            |
+| Ack / nack                      | `consumer/ack-interceptor/ack.interceptor.ts`              |
+| Inbox, nightly prune            | `consumer/event-inbox/`, `consumer/inbox-prune/`           |
+| Event names, envelope           | `packages/contracts/src/events/`                           |

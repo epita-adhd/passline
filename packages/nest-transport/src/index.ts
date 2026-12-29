@@ -4,6 +4,7 @@ export {
   EventInbox,
   EventOutboxModule,
   EventPublisher,
+  EventsModule,
   rabbitMqOptions,
   setupDeadLetterQueue,
   setupUnroutableQueue,

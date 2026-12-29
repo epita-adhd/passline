@@ -33,14 +33,14 @@ How services publish and receive domain events. The decision to use RabbitMQ is 
 
 ## The pieces
 
-| Export                                                            | What it is                                                                             | You touch it…                          |
-| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------- | -------------------------------------- |
-| `EventOutboxModule.register()`                                    | Wires the outbox, the relay, the publisher and the inbox into a service                | once per service (already done)        |
-| `EventPublisher`                                                  | Saves an event in the outbox, inside your transaction                                  | whenever you emit                      |
-| `startEventConsumer(app, '<service>')`                            | Creates the service's queues, connects it to the exchange, applies the ack interceptor | once per service, in `main.ts` (done)  |
-| `EventInbox`                                                      | Skips an event this handler already processed                                          | in every handler                       |
-| `AckInterceptor`                                                  | Acks a message after its handler, rejects it if the handler throws                     | never: `startEventConsumer` applies it |
-| `rabbitMqOptions`, `setupDeadLetterQueue`, `setupUnroutableQueue` | Building blocks used by `startEventConsumer`                                           | rarely (tests, tooling)                |
+| Export                                                            | What it is                                                                             | You touch it…                                                          |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `EventsModule`                                                    | Wires the outbox, the relay, the publisher and the inbox into a service                | import it in each module that injects `EventPublisher` or `EventInbox` |
+| `EventPublisher`                                                  | Saves an event in the outbox, inside your transaction                                  | whenever you emit                                                      |
+| `startEventConsumer(app, '<service>')`                            | Creates the service's queues, connects it to the exchange, applies the ack interceptor | once per service, in `main.ts` (done)                                  |
+| `EventInbox`                                                      | Skips an event this handler already processed                                          | in every handler                                                       |
+| `AckInterceptor`                                                  | Acks a message after its handler, rejects it if the handler throws                     | never: `startEventConsumer` applies it                                 |
+| `rabbitMqOptions`, `setupDeadLetterQueue`, `setupUnroutableQueue` | Building blocks used by `startEventConsumer`                                           | rarely (tests, tooling)                                                |
 
 Event names, the envelope shape and the list of services live in `@epita-adhd/contracts` (`EVENT_TYPES`, `EventEnvelope`, `eventEnvelopeSchema`, `EventProducer`).
 
@@ -48,21 +48,16 @@ Event names, the envelope shape and the list of services live in `@epita-adhd/co
 
 All six domain services (`identity`, `catalog`, `booking`, `payments`, `ticketing`, `notifications`) already follow this. Use it as a checklist for a new one.
 
-**1. Import the module** in the service's root module. It needs `TypeOrmModule.forRoot(...)` and `CorrelationModule` in the same module:
+**1. Import the module** in the service's root module. It needs `TypeOrmModule.forRoot(...)` and `CorrelationModule` in the service:
 
 ```ts
 @Module({
-  imports: [
-    CorrelationModule,
-    ErrorsModule,
-    TypeOrmModule.forRoot({/* ... */}),
-    EventOutboxModule.register(),
-  ],
+  imports: [CorrelationModule, ErrorsModule, TypeOrmModule.forRoot({/* ... */}), EventsModule],
 })
 export class BookingModule {}
 ```
 
-Import it once only. It registers the scheduler, and importing it twice runs every scheduled job twice. The outbox tables are created by the package itself in the schema `nest_outbox` of the service's database when the service starts: you write no migration for them.
+Import `EventsModule` in every module of the service that injects `EventPublisher` or `EventInbox` (the root module, `UsersModule`, ...): they all share one outbox. Never call `EventOutboxModule.register()` yourself in a service. Nest creates a plain module once but a dynamic module like `register()` each time it is imported, so two imports would set the outbox up twice, with two relays, and the service would fail to start on the duplicate `event-inbox-prune` scheduled job. The outbox tables are created by the package itself in the schema `nest_outbox` of the service's database when the service starts: you write no migration for them.
 
 **2. Start the consumer** in `main.ts`, before `app.listen`:
 

@@ -6,6 +6,6 @@ export {
   setupUnroutableQueue,
   startEventConsumer,
 } from './consumer';
-export { EventOutboxModule } from './outbox';
+export { EventOutboxModule, EventsModule } from './outbox';
 export { EventPublisher } from './publisher';
 export type { PublishEventInput } from './publisher';

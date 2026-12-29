@@ -5,7 +5,7 @@ import { BookingService } from './booking.service';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { migrations } from './migrations';
 import { CorrelationModule, ErrorsModule, HealthModule } from '@epita-adhd/nest-observability';
-import { EventOutboxModule } from '@epita-adhd/nest-transport';
+import { EventsModule } from '@epita-adhd/nest-transport';
 
 @Module({
   imports: [
@@ -26,7 +26,7 @@ import { EventOutboxModule } from '@epita-adhd/nest-transport';
     }),
     TenantDatabaseModule,
     HealthModule.forRoot(),
-    EventOutboxModule.register(),
+    EventsModule,
   ],
   controllers: [BookingController],
   providers: [BookingService],

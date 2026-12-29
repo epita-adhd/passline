@@ -34,7 +34,7 @@ Checklist:
 - The handler lives in a **controller** (an `@EventPattern` on a plain provider is not picked up).
 - Use `EVENT_TYPES.X` as the pattern. The service's queue is bound to that routing key when the service starts, so **adding a handler needs no change on the broker**.
 - `@Payload()` is the whole **envelope** (`eventId`, `type`, `correlationId`, `payload`, …), not just the payload. Your data is in `event.payload`.
-- `EventInbox` is provided by `EventOutboxModule.register()`: inject it.
+- `EventInbox` is provided by `EventsModule`: import it in your module and inject it.
 - No `@Ctx()`, ack or nack code. Never ack by hand.
 
 ## What happens to the message

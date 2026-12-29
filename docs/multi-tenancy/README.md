@@ -59,7 +59,7 @@ Nothing uses the package yet. Use this as a checklist for the first service that
     ErrorsModule,
     TypeOrmModule.forRoot({/* ... */}),
     TenantDatabaseModule, // includes TenantContextModule
-    EventOutboxModule.register(),
+    EventsModule,
   ],
 })
 export class CatalogModule {}

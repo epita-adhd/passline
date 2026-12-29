@@ -28,13 +28,16 @@ function toEventPacket(message: OutboxMessage) {
  *   letters until someone requeues it with `OutboxDeadLetters`.
  * - **Receiving:** `EventInbox.process(...)` skips an event a consumer already handled.
  *
+ * Services import `EventsModule` instead of calling `register()`: Nest creates a dynamic module
+ * again for each import, so `register()` called from two modules would set all this up twice.
+ *
  * Needs `TypeOrmModule.forRoot(...)` and `CorrelationModule` in the service. The
  * outbox tables live in the schema `nest_outbox` of the service's database, created
  * on start. `OUTBOX_RELAY=off` turns the relay off in a process that only receives.
  *
  * @example
  * @Module({
- *   imports: [TypeOrmModule.forRoot(...), EventOutboxModule.register()],
+ *   imports: [TypeOrmModule.forRoot(...), EventsModule],
  * })
  * export class BookingModule {}
  */

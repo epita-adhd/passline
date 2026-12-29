@@ -1,6 +1,6 @@
 # Publishing events
 
-Use `EventPublisher` (from `@epita-adhd/nest-transport`). It is provided by `EventOutboxModule.register()`, so just inject it.
+Use `EventPublisher` (from `@epita-adhd/nest-transport`). It is provided by `EventsModule`, which the module of your service imports (see [Setting up a service](./README.md#setting-up-a-service)), so just inject it.
 
 ## Add a new event
 

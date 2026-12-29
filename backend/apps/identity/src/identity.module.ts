@@ -5,7 +5,7 @@ import { IdentityService } from './identity.service';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { migrations } from './migrations';
 import { CorrelationModule, ErrorsModule, HealthModule } from '@epita-adhd/nest-observability';
-import { IdentityEventsModule } from './events/identity-events.module';
+import { EventsModule } from '@epita-adhd/nest-transport';
 import { AuthModule } from './auth/auth.module';
 import { TenantsModule } from './tenants/tenants.module';
 import { UsersModule } from './users/users.module';
@@ -29,7 +29,7 @@ import { UsersModule } from './users/users.module';
     }),
     TenantDatabaseModule,
     HealthModule.forRoot(),
-    IdentityEventsModule,
+    EventsModule,
     AuthModule,
     TenantsModule,
     UsersModule,
