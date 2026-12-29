@@ -35,12 +35,14 @@
     "@epita-adhd/contracts": "^0.3.0"
   },
   "devDependencies": {
+    "@nestjs/authentication": "^1.1.0",
     "@swc/core": "^1.16.30",
     "@types/express": "^5.0.0",
     "@types/node": "^24.0.0",
     "typescript": "^6.0.3"
   },
   "peerDependencies": {
+    "@nestjs/authentication": "^1.1.0",
     "@nestjs/common": "^12.0.1",
     "@nestjs/core": "^12.0.1",
     "@nestjs/terminus": "^12.2.1",

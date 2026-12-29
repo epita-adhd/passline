@@ -12,6 +12,7 @@ import { INestApplication } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types';
+import { setupApiDocs } from '@app/api-docs';
 
 describe('AppController (e2e)', () => {
   let app: INestApplication<App>;
@@ -45,6 +46,8 @@ describe('AppController (e2e)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
+    // As main.ts does: the Swagger routes are not controllers, so the guard never sees them
+    setupApiDocs(app, 'gateway', { ui: true });
     await app.init();
   });
 
@@ -66,7 +69,39 @@ describe('AppController (e2e)', () => {
       .expect(/^Hello World/);
   });
 
-  it('/health/live (GET) needs no access token', () => {
-    return request(app.getHttpServer()).get('/health/live').expect(200);
+  it.each(['/health/live', '/health/ready'])('%s (GET) needs no access token', (path) => {
+    return request(app.getHttpServer()).get(path).expect(200);
+  });
+
+  it('/status (GET) needs no access token', () => {
+    return request(app.getHttpServer()).get('/status').expect(200);
+  });
+
+  it('/docs/services/:name (GET) needs no access token: an unknown service is a 404, not a 401', () => {
+    return request(app.getHttpServer()).get('/docs/services/nope').expect(404);
+  });
+
+  it.each(['/docs', '/docs/json'])('%s (GET) needs no access token', (path) => {
+    // The Swagger page redirects to its trailing slash, which is also served
+    return request(app.getHttpServer()).get(path).redirects(1).expect(200);
+  });
+
+  describe('the sign-in routes need no access token', () => {
+    it('/auth/login (POST) answers for its body, not for the cookie', async () => {
+      const response = await request(app.getHttpServer()).post('/auth/login').send({});
+
+      expect(response.status).toBe(400);
+    });
+
+    it('/auth/refresh (POST) answers for the missing refresh token', async () => {
+      const response = await request(app.getHttpServer()).post('/auth/refresh');
+
+      expect(response.status).toBe(401);
+      expect(response.body.code).toBe('missing_refresh_token');
+    });
+
+    it('/auth/logout (POST) signs out a browser that has no session', () => {
+      return request(app.getHttpServer()).post('/auth/logout').expect(204);
+    });
   });
 });

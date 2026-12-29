@@ -8,6 +8,7 @@ import {
 } from '@epita-adhd/contracts';
 import {
   clearAuthCookies,
+  Public,
   readRefreshToken,
   setAuthCookies,
   type AuthCookieOptions,
@@ -34,15 +35,6 @@ import { AUTH_COOKIE_OPTIONS } from './auth.tokens';
 const identityAuthUrl = (route: 'login' | 'refresh' | 'logout') =>
   `${serviceUrl('identity')}/auth/${route}`;
 
-/**
- * Sign-in for browsers. The identity service issues the tokens, and this is where they become
- * HttpOnly cookies: a browser never gets a token it could read, and the services behind the
- * gateway never see a cookie (`ApiRequestService` forwards none).
- *
- * The routes need no access token, since a user calling them has none yet or has just lost it.
- * Refreshing and signing out ask for the refresh token cookie instead, which the browser only
- * sends to this path.
- */
 @ApiTags('auth')
 @UsePipes(new StandardSchemaValidationPipe())
 @Controller('auth')
@@ -53,6 +45,7 @@ export class AuthController {
   ) {}
 
   @ApiOperation({ summary: 'Sign in. Sets the access token and refresh token cookies.' })
+  @Public()
   @Post('login')
   @HttpCode(200)
   async login(
@@ -63,6 +56,7 @@ export class AuthController {
   }
 
   @ApiOperation({ summary: 'Renew both cookies from the refresh token cookie.' })
+  @Public()
   @Post('refresh')
   @HttpCode(200)
   async refresh(
@@ -83,6 +77,7 @@ export class AuthController {
   }
 
   @ApiOperation({ summary: 'Sign out: revoke the session and clear both cookies.' })
+  @Public()
   @Post('logout')
   @HttpCode(204)
   async logout(

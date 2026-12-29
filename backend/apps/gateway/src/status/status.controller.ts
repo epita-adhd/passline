@@ -1,3 +1,4 @@
+import { Public } from '@epita-adhd/nest-auth';
 import { Controller, Get } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation } from '@nestjs/swagger';
 import { StatusService } from './status.service';
@@ -8,6 +9,7 @@ export class StatusController {
   constructor(private readonly statusService: StatusService) {}
 
   /** Which downstream services are up. Always answers 200: it reports state, it isn't a probe. */
+  @Public()
   @ApiOperation({ summary: 'Which services are up' })
   @ApiOkResponse({
     schema: {

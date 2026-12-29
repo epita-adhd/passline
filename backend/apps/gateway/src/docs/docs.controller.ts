@@ -1,15 +1,16 @@
 import { Controller, Get, NotFoundException, Param } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { API_DOCS_JSON_PATH } from '@app/api-docs';
+import { Public } from '@epita-adhd/nest-auth';
 import { ApiRequestService } from '@epita-adhd/nest-transport';
 import { SERVICES, serviceUrl } from '../status/services';
 
-/** Hands the Swagger page the documents of the services, which the browser can't reach itself. */
 @ApiExcludeController()
 @Controller('docs/services')
 export class DocsController {
   constructor(private readonly apiRequest: ApiRequestService) {}
 
+  @Public()
   @Get(':name')
   getServiceDocs(@Param('name') name: string): Promise<unknown> {
     const service = SERVICES.find((known) => known === name);

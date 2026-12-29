@@ -9,12 +9,13 @@ import {
   ACCESS_TOKEN_TYPE,
   ERROR_CODE,
 } from '@epita-adhd/contracts';
-import { CurrentUser, JwtSigner, Public, type JwtSignerOptions } from '@nestjs/authentication';
+import { CurrentUser, JwtSigner, type JwtSignerOptions } from '@nestjs/authentication';
 import { Controller, Get, INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AccessTokenAuthModule } from './access-token-auth.module';
+import { Public } from './index';
 import type { AuthenticatedPrincipal } from './principal';
 
 const USER = '7f0c3c1e-6c1f-4d63-9a43-0f6f3a3b1a11';
@@ -84,20 +85,21 @@ class TestController {
     return { open: true };
   }
 
+  @Public()
   @Get('health/live')
   live() {
     return { status: 'ok' };
   }
 
-  // Starts like a public path, but is not below it
-  @Get('healthz')
-  healthz() {
-    return { status: 'ok' };
-  }
-
+  @Public()
   @Get('auth/login')
   login() {
     return { login: true };
+  }
+
+  @Get('unmarked')
+  unmarked() {
+    return { unmarked: true };
   }
 }
 
@@ -237,23 +239,17 @@ describe('a service that only verifies access tokens', () => {
     });
   });
 
-  describe('public paths', () => {
-    it('need no cookie: a listed path, and a path below it', async () => {
-      expect((await request(app.getHttpServer()).get('/health/live')).status).toBe(200);
-      expect((await request(app.getHttpServer()).get('/auth/login')).status).toBe(200);
+  describe('public routes', () => {
+    it('need no cookie when marked @Public()', async () => {
+      for (const path of ['/open', '/health/live', '/auth/login']) {
+        expect((await request(app.getHttpServer()).get(path)).status).toBe(200);
+      }
     });
 
-    it('do not cover a path that only starts with the same letters', async () => {
-      expect((await request(app.getHttpServer()).get('/healthz')).status).toBe(401);
-    });
+    it('are only the ones marked: any other route is refused', async () => {
+      const response = await request(app.getHttpServer()).get('/unmarked');
 
-    it('include a route marked @Public()', async () => {
-      expect((await request(app.getHttpServer()).get('/open')).status).toBe(200);
-    });
-
-    it('ignore the query string', async () => {
-      expect((await request(app.getHttpServer()).get('/health/live?x=/me')).status).toBe(200);
-      expect((await request(app.getHttpServer()).get('/me?x=/health')).status).toBe(401);
+      expect(response.status).toBe(401);
     });
   });
 });

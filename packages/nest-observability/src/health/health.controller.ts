@@ -1,3 +1,4 @@
+import { Public } from '@nestjs/authentication';
 import { Controller, Get, Inject, UseFilters } from '@nestjs/common';
 import { BaseExceptionFilter } from '@nestjs/core';
 import { HealthCheck, HealthCheckService, TypeOrmHealthIndicator } from '@nestjs/terminus';
@@ -17,10 +18,12 @@ export class HealthController {
 
   /**
    * Liveness: "is the process itself broken?"
+   * Public: probes (nginx, Docker, Kubernetes) carry no access token.
    * No indicators on purpose. Answering at all proves the event loop and the
    * HTTP server work, and a restart can't fix a dependency outage, so
    * dependencies must never be checked here.
    */
+  @Public()
   @Get('live')
   @HealthCheck()
   live() {
@@ -28,10 +31,11 @@ export class HealthController {
   }
 
   /**
-   * Readiness: "can this instance serve traffic right now?"
+   * Readiness: "can this instance serve traffic right now?" Public, like `live`.
    * Checks what the service can't work without. A failure answers 503 and
    * takes the instance out of rotation without restarting it.
    */
+  @Public()
   @Get('ready')
   @HealthCheck()
   ready() {
