@@ -17,7 +17,7 @@
 
 1. **Asymmetric signing, ES256 (P-256).** Identity holds the private key and is the only service that can read it (a Compose secret, mounted in no other service). The gateway holds the public key (a Compose config). `scripts/generate-jwt-keys.sh` makes the pair into `secrets/`, which git ignores. The gateway accepts only `ES256`, with the issuer `passline-identity`, the audience `passline` and the type `at+jwt`.
 2. **The public key is a mounted PEM file**, read at start. There is no JWKS endpoint and no call to identity at runtime. The token's `kid` is the thumbprint of the public key.
-3. **The gateway owns the cookies.** Identity's `/auth/login`, `/auth/refresh` and `/auth/logout` are internal: they take and return tokens as JSON, and the gateway calls them through `ApiRequestService`. The gateway sets and clears the cookies, and answers the browser with `{ expiresIn, user }`, never a token.
+3. **The gateway owns the cookies.** Identity's `/auth/login`, `/auth/refresh` and `/auth/logout` are internal: they take and return tokens as JSON, and the gateway calls them through `ApiRequestService`. The gateway sets and clears the cookies, and answers the browser with `{ expiresIn, user }`, never a token. `/auth/register` is internal too but has no token to hand over: it creates the account and answers with the user, and the browser signs in afterwards.
 
    | Cookie          | Path        | Max-Age                   | Flags                                      |
    | --------------- | ----------- | ------------------------- | ------------------------------------------ |
@@ -69,4 +69,5 @@ A header (`Authorization: Bearer`) would have worked with the library as it is, 
 - [x] Gateway: verify the cookie, the sign-in routes, CSRF.
 - [ ] `api-client`: send requests with credentials, and serialize refreshes across tabs.
 - [ ] Gateway: resolve the tenant from the header and the memberships, and set the identity headers ([ADR 0003](./0003-resolve-tenant-and-status-at-the-gateway.md)).
-- [ ] Identity: a way to create users (sign-up, or an admin creating an organizer).
+- [x] Identity and gateway: sign-up (`POST /auth/register`, public at the gateway). The password is hashed with bcrypt at cost 12, the same hasher as sign-in, and the user and the `user.registered` event are saved in one transaction.
+- [ ] Identity: an admin creating an organizer, with the tenant ([ADR 0003](./0003-resolve-tenant-and-status-at-the-gateway.md)).
