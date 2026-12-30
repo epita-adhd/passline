@@ -3,13 +3,11 @@
     "module": "nodenext",
     "moduleResolution": "nodenext",
     "resolvePackageJsonExports": true,
-    "esModuleInterop": true,
     "isolatedModules": true,
     "declaration": true,
     "removeComments": true,
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true,
-    "allowSyntheticDefaultImports": true,
     "target": "ES2023",
     "types": ["node", "jest"],
     "sourceMap": true,
@@ -30,9 +28,6 @@
     },
     {
       "path": "./apps/identity/tsconfig.app.json"
-    },
-    {
-      "path": "./apps/backend/tsconfig.app.json"
     },
     {
       "path": "./apps/catalog/tsconfig.app.json"
