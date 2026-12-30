@@ -6,7 +6,7 @@ const DEFAULT_REDIS_PORT = 6379;
 
 export function redisOptions(env: Env = process.env): RedisCacheOptions {
   if (!env.REDIS_HOST) {
-    throw new Error('REDIS_HOST must name the Redis the gateway caches in');
+    throw new Error('REDIS_HOST must name the Redis identity caches in');
   }
 
   const port = env.REDIS_PORT ? Number(env.REDIS_PORT) : DEFAULT_REDIS_PORT;

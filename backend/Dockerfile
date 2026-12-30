@@ -13,13 +13,9 @@ RUN npm ci --workspace=backend --include-workspace-root
 # Keep in sync with the @epita-adhd/* entries in backend/package.json. Not
 # `build:packages`: that compiles every package, including frontend-only ones
 # whose dependencies aren't installed in this image.
-RUN npm run build \
-    -w @epita-adhd/contracts \
-    -w @epita-adhd/nest-auth \
-    -w @epita-adhd/nest-observability \
-    -w @epita-adhd/nest-cache \
-    -w @epita-adhd/nest-transport \
-    -w @epita-adhd/nest-tenancy
+RUN npm run build -w @epita-adhd/contracts \
+    && npm run build -w @epita-adhd/nest-observability -w @epita-adhd/nest-transport \
+    && npm run build -w @epita-adhd/nest-auth -w @epita-adhd/nest-cache -w @epita-adhd/nest-tenancy
 
 # Bundle app source
 COPY backend ./backend

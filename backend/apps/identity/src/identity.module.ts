@@ -1,3 +1,4 @@
+import { RedisCacheModule } from '@epita-adhd/nest-cache';
 import { TenantDatabaseModule } from '@epita-adhd/nest-tenancy';
 import { Module } from '@nestjs/common';
 import { IdentityController } from './identity.controller';
@@ -7,6 +8,8 @@ import { migrations } from './migrations';
 import { CorrelationModule, ErrorsModule, HealthModule } from '@epita-adhd/nest-observability';
 import { EventsModule } from '@epita-adhd/nest-transport';
 import { AuthModule } from './auth/auth.module';
+import { redisOptions } from './redis/redis.config';
+import { StatusesModule } from './statuses/statuses.module';
 import { TenantsModule } from './tenants/tenants.module';
 import { UsersModule } from './users/users.module';
 
@@ -30,7 +33,9 @@ import { UsersModule } from './users/users.module';
     TenantDatabaseModule,
     HealthModule.forRoot(),
     EventsModule,
+    RedisCacheModule.forRoot(redisOptions()),
     AuthModule,
+    StatusesModule,
     TenantsModule,
     UsersModule,
   ],

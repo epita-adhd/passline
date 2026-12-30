@@ -2,6 +2,7 @@ import { generateKeyPairSync } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { INestApplication } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PostgreSqlContainer, StartedPostgreSqlContainer } from '@testcontainers/postgresql';
@@ -30,12 +31,17 @@ describe('IdentityController (e2e)', () => {
     process.env.POSTGRES_DB = postgres.getDatabase();
     // There is no broker here: the events saved in the outbox stay there
     process.env.OUTBOX_RELAY = 'off';
+    // Redis is not reached: the cache is replaced below
+    process.env.REDIS_HOST = 'localhost';
 
     // Imported only now: the module reads the POSTGRES_* variables when it is loaded
     const { IdentityModule } = await import('./../src/identity.module.js');
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [IdentityModule],
-    }).compile();
+    })
+      .overrideProvider(CACHE_MANAGER)
+      .useValue({})
+      .compile();
 
     app = moduleFixture.createNestApplication();
     await app.init();
@@ -52,6 +58,7 @@ describe('IdentityController (e2e)', () => {
       'POSTGRES_PASSWORD',
       'POSTGRES_DB',
       'OUTBOX_RELAY',
+      'REDIS_HOST',
     ]) {
       delete process.env[name];
     }

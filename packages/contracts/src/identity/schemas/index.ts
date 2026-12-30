@@ -36,6 +36,8 @@ export {
   permissionsFor,
   TENANT_ROLE_PERMISSIONS,
 } from './role-permissions';
+export { statusLookupQuerySchema, statusLookupResultSchema } from './status-lookup';
+export type { StatusLookupQuery, StatusLookupResult } from './status-lookup';
 export { tenantRoleSchema } from './tenant-role';
 export type { TenantRole } from './tenant-role';
 export { tenantStatusSchema } from './tenant-status';

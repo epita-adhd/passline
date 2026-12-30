@@ -8,7 +8,6 @@ import {
   ACCESS_TOKEN_TYPE,
 } from '@epita-adhd/contracts';
 import { JwtSigner } from '@nestjs/authentication';
-import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { INestApplication } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
@@ -27,8 +26,6 @@ describe('AppController (e2e)', () => {
     const publicKeyFile = join(keyDirectory, 'jwt-public.pem');
     writeFileSync(publicKeyFile, publicKey.export({ type: 'spki', format: 'pem' }));
     process.env.JWT_PUBLIC_KEY_FILE = publicKeyFile;
-    // Redis is not reached: the cache is replaced below
-    process.env.REDIS_HOST = 'localhost';
 
     token = new JwtSigner({
       key: privateKey.export({ type: 'pkcs8', format: 'pem' }) as string,
@@ -46,10 +43,7 @@ describe('AppController (e2e)', () => {
     const { AppModule } = await import('./../src/app.module.js');
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
-    })
-      .overrideProvider(CACHE_MANAGER)
-      .useValue({})
-      .compile();
+    }).compile();
 
     app = moduleFixture.createNestApplication();
     // As main.ts does: the Swagger routes are not controllers, so the guard never sees them
@@ -60,7 +54,6 @@ describe('AppController (e2e)', () => {
   afterAll(async () => {
     await app.close();
     delete process.env.JWT_PUBLIC_KEY_FILE;
-    delete process.env.REDIS_HOST;
     rmSync(keyDirectory, { recursive: true, force: true });
   });
 

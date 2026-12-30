@@ -12,8 +12,8 @@ import {
   JwtVerifier,
 } from '@nestjs/authentication';
 import { Inject, Injectable, type ExecutionContext } from '@nestjs/common';
-import { readCookie } from './cookies';
-import { invalidToken } from './errors';
+import { readCookie } from '../cookies/cookies';
+import { invalidToken } from '../errors';
 import type { AuthenticatedPrincipal } from './principal';
 
 /** The public key tokens are verified with, as PEM text. */

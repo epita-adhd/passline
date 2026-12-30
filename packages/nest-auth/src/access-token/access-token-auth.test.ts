@@ -15,7 +15,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AccessTokenAuthModule } from './access-token-auth.module';
-import { Public } from './index';
+import { Public } from '../index';
 import type { AuthenticatedPrincipal } from './principal';
 
 const USER = '7f0c3c1e-6c1f-4d63-9a43-0f6f3a3b1a11';

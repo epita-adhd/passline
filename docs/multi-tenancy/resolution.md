@@ -4,7 +4,7 @@ Who is acting, which tenant the request is for, and whether that tenant may be u
 
 > The token the gateway checks is signed by identity and travels in an HttpOnly cookie ([ADR 0004](../adr/0004-asymmetric-access-token-in-http-only-cookies.md)). The gateway verifies it today and authenticates every route but the public ones.
 
-> **Status:** the gateway resolution, the tenant status module and the Redis map are not built yet. Today `TenantContextMiddleware` only checks that `X-Tenant-Id` is a UUID, so the header is still a claim. `permissionsFor` with a tenant status is built (`@epita-adhd/contracts`).
+> **Status:** the gateway resolution, the guard that uses the status lookup is not built yet (identity's `GET /statuses` and `nest-auth`'s `StatusClient` are). Today `TenantContextMiddleware` only checks that `X-Tenant-Id` is a UUID, so the header is still a claim. `permissionsFor` with a tenant status is built (`@epita-adhd/contracts`).
 
 ## What a service can rely on
 
@@ -23,7 +23,7 @@ Permissions come from `permissionsFor(platformRole, tenantRole, tenantStatus)`. 
 
 ## Tenant status
 
-An admin sets a tenant to `active`, `frozen` or `disabled`. The status lives in identity's `tenants` table. Everything else reads it through one shared module, which keeps a Redis map of the tenants that are not active (and the suspended users) and reloads it from identity when it is missing.
+An admin sets a tenant to `active`, `frozen` or `disabled`. The status lives in identity's `tenants` table. Everything else asks identity for it (`GET /statuses`, for a user and the tenant a request names). Identity answers from its own cache, one key per ID for 60 seconds, and falls back to its database.
 
 | Status     | Its members                                                       | Attendees                                                                                     |
 | ---------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
@@ -31,14 +31,14 @@ An admin sets a tenant to `active`, `frozen` or `disabled`. The status lives in 
 | `frozen`   | every `:view`, and `check_in:create`; the rest is refused (`403`) | its events leave the listing, new bookings are refused, tickets already sold stay valid       |
 | `disabled` | nothing as a member (they keep their platform role)               | its events are hidden, new bookings are refused, tickets already sold stay with their holders |
 
-The member side is applied by the gateway, through `permissionsFor`. The attendee side is **explicit code**: the database does not hide a frozen tenant's events. Catalog filters its public listing and booking refuses a new booking by asking the status module. Event consumers and jobs are not affected: releasing an expired hold or refunding a cancelled event keeps working for a frozen tenant.
+The member side is applied by the gateway, through `permissionsFor`. The attendee side is **explicit code**: the database does not hide a frozen tenant's events. Catalog filters its public listing and booking refuses a new booking by asking identity for the status. Event consumers and jobs are not affected: releasing an expired hold or refunding a cancelled event keeps working for a frozen tenant.
 
-If Redis and identity are both unreachable, the request fails with `503`. It never falls back to "active".
+If identity cannot answer, the request fails with `503`. It never falls back to "active".
 
-Redis is a cache, so it is not a startup dependency: no service waits for it in `docker-compose.yml`. What this asks of the code:
+Redis is a cache, so it is not a startup dependency: no service waits for it in `docker-compose.yml`. Each service that caches has its own Redis (`identity-redis`). What this asks of the code:
 
-- **Readers.** The Redis client must not crash the app when it cannot connect, and must give up on a command well inside the gateway's 3 s timeout (a short `commandTimeout` and a bounded offline queue). A failed read falls back to identity.
-- **Identity.** The status change commits to the database first. Writing the map is best-effort: a failure is logged and the change still succeeds. The marker's 60 second expiry, and the reload from identity, bring the cache back in line.
+- **Identity's reads.** The Redis client must not crash the app when it cannot connect (`nest-cache`), and a read that has no answer after 500 ms counts as a miss. A miss, a failed read and a slow read all fall back to the database.
+- **Identity's writes.** The answer never waits for the cache write, and a failed write is logged and ignored. A status change commits to the database first. The 60 second expiry brings the cache back in line; deleting the entry on a change is not built yet.
 
 ## Attendees and requests with no tenant
 

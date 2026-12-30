@@ -16,7 +16,7 @@ describe('redisOptions', () => {
     expect(redisOptions({ REDIS_HOST: 'redis', REDIS_PASSWORD: '' }).password).toBeUndefined();
   });
 
-  it('stops the gateway from starting without a host, or with a port that is not one', () => {
+  it('stops identity from starting without a host, or with a port that is not one', () => {
     expect(() => redisOptions({})).toThrow(/REDIS_HOST/);
     expect(() => redisOptions({ REDIS_HOST: 'redis', REDIS_PORT: 'abc' })).toThrow(/REDIS_PORT/);
   });

@@ -21,10 +21,12 @@ export const ERROR_CODE = {
 
   // accounts
   EMAIL_ALREADY_REGISTERED: 'email_already_registered',
+  USER_NOT_FOUND: 'user_not_found',
 
   // tenancy
   TENANT_REQUIRED: 'tenant_required',
   INVALID_TENANT_ID: 'invalid_tenant_id',
+  TENANT_NOT_FOUND: 'tenant_not_found',
 
   // calls between services
   SERVICE_UNAVAILABLE: 'service_unavailable',
