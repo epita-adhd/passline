@@ -6,6 +6,12 @@ import { ACCESS_TOKEN_PUBLIC_KEY, AccessTokenCookieProvider } from './access-tok
 export interface AccessTokenAuthOptions {
   /** The path of the file that holds the public key of the identity service (PEM). */
   publicKeyFile: string;
+  /**
+   * Whether the base guard of `@nestjs/authentication` is registered globally. Default `true`. A
+   * service that registers a guard of its own that extends it (`AccessGuard`) passes `false`, so
+   * the base guard does not run as well.
+   */
+  globalGuard?: boolean;
 }
 
 /**
@@ -18,7 +24,7 @@ export interface AccessTokenAuthOptions {
  */
 @Module({})
 export class AccessTokenAuthModule {
-  static forRoot({ publicKeyFile }: AccessTokenAuthOptions): DynamicModule {
+  static forRoot({ publicKeyFile, globalGuard = true }: AccessTokenAuthOptions): DynamicModule {
     const publicKey = readFileSync(publicKeyFile, 'utf8');
     if (!publicKey.includes('BEGIN PUBLIC KEY')) {
       throw new Error(`${publicKeyFile} is not a PEM public key (BEGIN PUBLIC KEY)`);
@@ -26,7 +32,7 @@ export class AccessTokenAuthModule {
 
     return {
       module: AccessTokenAuthModule,
-      imports: [AuthenticationModule.forRoot({})],
+      imports: [AuthenticationModule.forRoot({ globalGuard })],
       providers: [
         { provide: ACCESS_TOKEN_PUBLIC_KEY, useValue: publicKey },
         AccessTokenCookieProvider,

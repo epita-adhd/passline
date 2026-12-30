@@ -22,11 +22,16 @@ export const ERROR_CODE = {
   // accounts
   EMAIL_ALREADY_REGISTERED: 'email_already_registered',
   USER_NOT_FOUND: 'user_not_found',
+  USER_SUSPENDED: 'user_suspended',
 
   // tenancy
   TENANT_REQUIRED: 'tenant_required',
   INVALID_TENANT_ID: 'invalid_tenant_id',
   TENANT_NOT_FOUND: 'tenant_not_found',
+  TENANT_NOT_A_MEMBER: 'tenant_not_a_member',
+
+  // authorization
+  INSUFFICIENT_PERMISSIONS: 'insufficient_permissions',
 
   // calls between services
   SERVICE_UNAVAILABLE: 'service_unavailable',

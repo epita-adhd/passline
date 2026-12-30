@@ -4,6 +4,7 @@ import type { Reflector } from '@nestjs/core';
 
 const ROLES_KEY = 'passline:roles';
 const PERMISSIONS_KEY = 'passline:permissions';
+const ANY_AUTHENTICATED_USER_KEY = 'passline:any-authenticated-user';
 
 export type Role = PlatformRole | TenantRole;
 
@@ -32,6 +33,25 @@ export const RequireAnyRole = (...roles: Role[]) => SetMetadata(ROLES_KEY, roles
  */
 export const RequireAllPermissions = (...permissions: Permission[]) =>
   SetMetadata(PERMISSIONS_KEY, permissions);
+
+/**
+ * Any signed-in, active user may call the route, whatever their roles. A private route that asks
+ * for nothing is refused, so a route that really is open to everyone who is signed in says so
+ * with this. It does not relax `@RequireAnyRole` or `@RequireAllPermissions` on the same route.
+ */
+export const AnyAuthenticatedUser = () => SetMetadata(ANY_AUTHENTICATED_USER_KEY, true);
+
+export function allowsAnyAuthenticatedUser(
+  reflector: Reflector,
+  context: ExecutionContext
+): boolean {
+  return (
+    reflector.getAllAndOverride<boolean | undefined>(ANY_AUTHENTICATED_USER_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]) ?? false
+  );
+}
 
 export function getAccessRequirements(
   reflector: Reflector,

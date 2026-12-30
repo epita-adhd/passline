@@ -4,7 +4,7 @@ Who is acting, which tenant the request is for, and whether that tenant may be u
 
 > The token the gateway checks is signed by identity and travels in an HttpOnly cookie ([ADR 0004](../adr/0004-asymmetric-access-token-in-http-only-cookies.md)). The gateway verifies it today and authenticates every route but the public ones.
 
-> **Status:** the gateway resolution, the guard that uses the status lookup is not built yet (identity's `GET /statuses` and `nest-auth`'s `StatusClient` are). Today `TenantContextMiddleware` only checks that `X-Tenant-Id` is a UUID, so the header is still a claim. `permissionsFor` with a tenant status is built (`@epita-adhd/contracts`).
+> **Status:** the gateway resolution is built (`AccessGuard` and `IdentityHeadersInterceptor` of `nest-auth`, with identity's `GET /statuses`). The services do not read the identity headers yet, and `ApiRequestService` does not forward them yet. Until they do, `TenantContextMiddleware` only checks that `X-Tenant-Id` is a UUID, so inside a service the header is still a claim. `permissionsFor` with a tenant status is built (`@epita-adhd/contracts`).
 
 ## What a service can rely on
 

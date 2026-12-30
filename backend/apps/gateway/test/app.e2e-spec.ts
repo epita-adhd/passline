@@ -7,6 +7,7 @@ import {
   ACCESS_TOKEN_ISSUER,
   ACCESS_TOKEN_TYPE,
 } from '@epita-adhd/contracts';
+import { StatusClient } from '@epita-adhd/nest-auth';
 import { JwtSigner } from '@nestjs/authentication';
 import { INestApplication } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -43,7 +44,11 @@ describe('AppController (e2e)', () => {
     const { AppModule } = await import('./../src/app.module.js');
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      // There is no identity to ask: the user is active
+      .overrideProvider(StatusClient)
+      .useValue({ lookup: async () => ({ user: 'active' }) })
+      .compile();
 
     app = moduleFixture.createNestApplication();
     // As main.ts does: the Swagger routes are not controllers, so the guard never sees them
@@ -67,6 +72,62 @@ describe('AppController (e2e)', () => {
       .set('Cookie', `access_token=${token}`)
       .expect(200)
       .expect(/^Hello World/);
+  });
+
+  describe('the correlation ID, whatever the guard and the interceptor do', () => {
+    const SENT = '3b241101-e2bb-4255-8caf-4136c566a962';
+    const spoofed = { 'X-User-Id': SENT, 'X-Platform-Role': 'admin', 'X-Tenant-Role': 'organizer' };
+
+    it('is returned on a request that went through, with identity headers sent by the client', async () => {
+      const response = await request(app.getHttpServer())
+        .get('/')
+        .set('Cookie', `access_token=${token}`)
+        .set({ ...spoofed, 'X-Correlation-Id': SENT })
+        .expect(200);
+
+      expect(response.headers['x-correlation-id']).toBe(SENT);
+    });
+
+    it('is created when the client sent none', async () => {
+      const response = await request(app.getHttpServer())
+        .get('/')
+        .set('Cookie', `access_token=${token}`)
+        .set(spoofed)
+        .expect(200);
+
+      expect(response.headers['x-correlation-id']).toMatch(/^[0-9a-f-]{36}$/);
+    });
+
+    it('is in the refusal of the guard: no access token', async () => {
+      const response = await request(app.getHttpServer())
+        .get('/')
+        .set('X-Correlation-Id', SENT)
+        .expect(401);
+
+      expect(response.headers['x-correlation-id']).toBe(SENT);
+      expect(response.body.correlationId).toBe(SENT);
+    });
+
+    it('is in the refusal of the guard: a tenant the caller is no member of', async () => {
+      const response = await request(app.getHttpServer())
+        .get('/')
+        .set('Cookie', `access_token=${token}`)
+        .set({ 'X-Tenant-Id': '0b6f2a9e-6f1c-4a58-8d5b-2f3c9a4d1e01', 'X-Correlation-Id': SENT })
+        .expect(403);
+
+      expect(response.headers['x-correlation-id']).toBe(SENT);
+      expect(response.body.correlationId).toBe(SENT);
+    });
+
+    it('is the same in the header and in the body of a refusal when the client sent a bad one', async () => {
+      const response = await request(app.getHttpServer())
+        .get('/')
+        .set('X-Correlation-Id', 'not-a-uuid')
+        .expect(401);
+
+      expect(response.headers['x-correlation-id']).toBe(response.body.correlationId);
+      expect(response.body.correlationId).not.toBe('not-a-uuid');
+    });
   });
 
   it.each(['/health/live', '/health/ready'])('%s (GET) needs no access token', (path) => {

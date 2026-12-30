@@ -1,5 +1,11 @@
-import { AccessModule, AccessTokenAuthModule } from '@epita-adhd/nest-auth';
+import {
+  AccessGuard,
+  AccessModule,
+  AccessTokenAuthModule,
+  IdentityHeadersInterceptor,
+} from '@epita-adhd/nest-auth';
 import { Module } from '@nestjs/common';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { CorrelationModule, ErrorsModule, HealthModule } from '@epita-adhd/nest-observability';
 import { AppController } from './app.controller';
 import { accessTokenAuthOptions } from './auth/auth.config';
@@ -14,14 +20,17 @@ import { StatusModule } from './status/status.module';
     CorrelationModule,
     ErrorsModule,
     HealthModule.forRoot({ database: false }),
-    // Every route needs the access token cookie, except the public paths of nest-auth
-    AccessTokenAuthModule.forRoot(accessTokenAuthOptions()),
+    AccessTokenAuthModule.forRoot({ ...accessTokenAuthOptions(), globalGuard: false }),
     AccessModule.forRoot({ identityUrl: serviceUrl('identity') }),
     AuthModule,
     StatusModule,
     DocsModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    { provide: APP_GUARD, useClass: AccessGuard },
+    { provide: APP_INTERCEPTOR, useClass: IdentityHeadersInterceptor },
+  ],
 })
 export class AppModule {}
